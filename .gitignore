@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 *.pyc
 data/
+CORE_STATUS_REPORT.md
+CORE_FIX_REPORT.md
