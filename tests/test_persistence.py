@@ -12,7 +12,7 @@ from core import config
 from core.cli import run
 from core.ledger import verify_chain
 from core.store import SQLiteStore
-from tests.helpers import say
+from tests.helpers import AUTH, say
 
 ROOT = Path(__file__).parent.parent
 DEMO = str(ROOT / "demo/demo_order.json")
@@ -72,7 +72,7 @@ def test_cli_process_and_api_share_the_file(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "SQLITE_PATH", path)
     monkeypatch.setattr(orchestrator, "_default_store", None)
     api.app.dependency_overrides.clear()
-    c = TestClient(api.app)
+    c = TestClient(api.app, headers=AUTH)
     [o] = c.get("/api/groups/g_sakhi_01/orders").json()
     assert o["status"] == "paid"
     led = c.get("/api/groups/g_sakhi_01/ledger").json()

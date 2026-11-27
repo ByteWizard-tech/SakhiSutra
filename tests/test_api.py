@@ -1,12 +1,14 @@
 from fastapi.testclient import TestClient
 
+from tests.helpers import AUTH
+
 from core.api import app, get_store
 from tests.helpers import approved_order, say
 
 
 def _client(s):
     app.dependency_overrides[get_store] = lambda: s
-    return TestClient(app)
+    return TestClient(app, headers=AUTH)
 
 
 def test_endpoints_and_tamper():

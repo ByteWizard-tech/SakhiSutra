@@ -27,6 +27,8 @@ REFERENCE_PHOTO_URL = os.getenv("REFERENCE_PHOTO_URL", "")  # PLACEHOLDER: the g
 APPROVAL_RULE = os.getenv("APPROVAL_RULE", "majority")  # majority (leader + more than half of members) | leader
 STORE = os.getenv("STORE", "sqlite")  # sqlite | memory | supabase
 SQLITE_PATH = os.getenv("SQLITE_PATH", "data/sakhisutra.db")
+DASHBOARD_TOKEN = os.getenv("DASHBOARD_TOKEN", "")  # leader's dashboard bearer token; empty = API locked
+DASHBOARD_ORIGINS = [o.strip() for o in os.getenv("DASHBOARD_ORIGINS", "").split(",") if o.strip()]  # CORS
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 GEMINI_TIMEOUT_S = _num("GEMINI_TIMEOUT_S", 10)

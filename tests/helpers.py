@@ -3,6 +3,7 @@ from core.seed import MEMBERS
 from core.store import MemoryStore
 from shared.contract import InboundEvent
 
+AUTH = {"Authorization": "Bearer test-token"}  # matches tests/conftest.py
 CAP = {m["member_id"]: m["capacity_per_day"] for m in MEMBERS}
 NAME = {m["member_id"]: m["name"] for m in MEMBERS}
 

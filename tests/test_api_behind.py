@@ -1,5 +1,7 @@
 from fastapi.testclient import TestClient
 
+from tests.helpers import AUTH
+
 from core.api import app, get_store
 from tests.helpers import approved_order, say
 
@@ -7,7 +9,7 @@ from tests.helpers import approved_order, say
 def _rows(s, q=""):
     app.dependency_overrides[get_store] = lambda: s
     try:
-        return {r["member_id"]: r for r in TestClient(app).get(f"/api/orders/o_1/progress{q}").json()}
+        return {r["member_id"]: r for r in TestClient(app, headers=AUTH).get(f"/api/orders/o_1/progress{q}").json()}
     finally:
         app.dependency_overrides.clear()
 
@@ -29,6 +31,6 @@ def test_bad_as_of_rejected():
     s = approved_order()
     app.dependency_overrides[get_store] = lambda: s
     try:
-        assert TestClient(app).get("/api/orders/o_1/progress?as_of=yesterday").status_code == 422
+        assert TestClient(app, headers=AUTH).get("/api/orders/o_1/progress?as_of=yesterday").status_code == 422
     finally:
         app.dependency_overrides.clear()

@@ -1,16 +1,35 @@
-"""Read-only dashboard API (GET only). Paths PROPOSED in docs/BACKEND_STRUCTURE.md §6; agree with Nithin."""
+"""Read-only dashboard API (GET only), leader-only: every endpoint needs `Authorization: Bearer $DASHBOARD_TOKEN`.
+
+There is deliberately no member endpoint: members hear their own record through the bot ("My account").
+Paths PROPOSED in docs/BACKEND_STRUCTURE.md; agree with Nithin.
+"""
+import hmac
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from core import orchestrator as orch
+from core import config, orchestrator as orch
 from core.agents import pay, track
 from core.agents.common import ACTIVE, dates, rejected, reported
 from core.ledger import verify_chain
 from core.store import Store
 
-app = FastAPI(title="SakhiSutra Core (read-only)")
+_bearer = HTTPBearer(auto_error=False)
+
+
+def require_leader(cred: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> None:
+    """Fail closed: no DASHBOARD_TOKEN configured means nobody gets in."""
+    token = config.DASHBOARD_TOKEN
+    if not token or not cred or not hmac.compare_digest(cred.credentials.encode(), token.encode()):
+        raise HTTPException(401, "missing or invalid bearer token", headers={"WWW-Authenticate": "Bearer"})
+
+
+app = FastAPI(title="SakhiSutra Core (read-only)", dependencies=[Depends(require_leader)])
+app.add_middleware(CORSMiddleware, allow_origins=config.DASHBOARD_ORIGINS, allow_methods=["GET"],
+                   allow_headers=["Authorization"])
 
 
 def get_store() -> Store:
