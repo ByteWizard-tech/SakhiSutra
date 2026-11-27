@@ -5,6 +5,9 @@ from core.money import fmt_inr
 
 
 def labour_per_piece(order: dict) -> int:
+    """Stored on the order (rescaled when the leader changes the price); older rows fall back to hours x wage."""
+    if order.get("labour_per_piece") is not None:
+        return order["labour_per_piece"]
     return round(float(order["labour_hours_per_piece"]) * order["hourly_wage"])
 
 

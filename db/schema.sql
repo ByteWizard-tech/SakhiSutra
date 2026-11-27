@@ -35,6 +35,7 @@ create table orders (
   overhead_per_piece int not null,
   margin_per_piece int not null,
   quoted_price_per_piece int not null,
+  labour_per_piece int,                      -- paid per accepted piece; rescaled on a leader price change
   status text not null check (status in
     ('draft', 'quote_approved', 'split_approved', 'in_production', 'delivered', 'paid')),
   delivered_at date,                         -- on-time delivery record

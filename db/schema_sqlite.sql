@@ -38,6 +38,7 @@ create table if not exists orders (
   overhead_per_piece integer not null,
   margin_per_piece integer not null,
   quoted_price_per_piece integer not null,
+  labour_per_piece integer,
   status text not null check (status in
     ('draft', 'quote_approved', 'split_approved', 'in_production', 'delivered', 'paid')),
   delivered_at text,

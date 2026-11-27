@@ -70,7 +70,9 @@ def test_change_quote():
     handle_event(ev("m_savitha", "button", button="change_quote:o_1"), s)
     [r] = handle_event(ev("m_savitha", text="280"), s)
     assert "₹280" in r.text and "₹20 below" in r.text
-    assert s.get("orders", "o_1")["quoted_price_per_piece"] == 280
+    assert "Labour becomes ₹76 per piece and group margin ₹29" in r.text
+    o = s.get("orders", "o_1")
+    assert (o["quoted_price_per_piece"], o["labour_per_piece"], o["margin_per_piece"]) == (280, 76, 29)
 
 
 def test_change_split_override():

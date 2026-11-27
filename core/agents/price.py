@@ -62,7 +62,7 @@ def _new_order(ctx, _, f):
         "deadline": (ev.ts.date() + timedelta(days=f["deadline_days"])).isoformat(),
         "material_per_piece": b["material"], "labour_hours_per_piece": b["labour_hours"],
         "hourly_wage": b["hourly_wage"], "overhead_per_piece": b["overhead"],
-        "margin_per_piece": b["margin"], "quoted_price_per_piece": b["fair"],
+        "margin_per_piece": b["margin"], "quoted_price_per_piece": b["fair"], "labour_per_piece": b["labour"],
         "status": "draft", "delivered_at": None, "awaiting": None})
     ctx.log("quote_proposed", oid, b)
     return [_quote_msg(ctx, oid, explain(b, product))]
@@ -74,15 +74,34 @@ def _set_price(ctx, order, _):
         return [ctx.reply("Please say the new price per piece, for example 280.")]
     p = int(n.group())
     b = breakdown(order["quantity"])
-    order.update(quoted_price_per_piece=p, awaiting=None, awaiting_since=None)
+    try:
+        labour, margin = rescale(b, p)
+    except ValueError:
+        return [ctx.reply(f"{fmt_inr(p)} does not cover material and overheads "
+                          f"({fmt_inr(b['material'] + b['overhead'])} per piece). Please say a higher price.")]
+    order.update(quoted_price_per_piece=p, labour_per_piece=labour, margin_per_piece=margin,
+                 awaiting=None, awaiting_since=None)
     ctx.store.put("orders", order)
-    ctx.log("quote_proposed", order["order_id"], {"price_per_piece": p, "set_by": "leader"})
-    note = f" This is {fmt_inr(b['fair'] - p)} below the fair price." if p < b["fair"] else ""
-    if p < b["minimum"]:
-        note += f" It is below the minimum {fmt_inr(b['minimum'])}, so the group margin is gone."
+    ctx.log("quote_proposed", order["order_id"], {"price_per_piece": p, "labour": labour, "margin": margin,
+                                                  "set_by": "leader"})
+    diff = b["fair"] - p
+    note = (f" This is {fmt_inr(diff)} below the fair price." if diff > 0
+            else f" This is {fmt_inr(-diff)} above the fair price." if diff < 0 else "")
     text = (f"Quote set to {fmt_inr(p)} per piece by the leader: {fmt_inr(p * order['quantity'])}"
-            f" for {order['quantity']}. Fair price was {fmt_inr(b['fair'])}.{note}")
+            f" for {order['quantity']}. Fair price was {fmt_inr(b['fair'])}.{note}"
+            f" Labour becomes {fmt_inr(labour)} per piece and group margin {fmt_inr(margin)}:"
+            f" both change in proportion to the price; material and overheads stay the same.")
     return [_quote_msg(ctx, order["order_id"], text)]
+
+
+def rescale(b: dict, price: int) -> tuple[int, int]:
+    """Leader price change: material and overhead are real costs and stay fixed; what is left is shared
+    between labour and margin in the fair-price proportion. Returns (labour, margin) per piece."""
+    left = price - b["material"] - b["overhead"]
+    if left <= 0:
+        raise ValueError("price does not cover material and overhead")
+    labour = round(b["labour"] * left / (b["labour"] + b["margin"]))
+    return labour, left - labour
 
 
 def _approve(ctx, order, _):
