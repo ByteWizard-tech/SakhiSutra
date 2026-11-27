@@ -1,6 +1,8 @@
 """Split agent: pieces proportional to capacity x working days; exact sum; leader overrides fixed."""
 from datetime import date
 
+from core import config
+
 from core.agents.common import dates, msg, name_and_number
 from core.money import short_date, spoken_day
 
@@ -32,7 +34,7 @@ def capacity_note(quantity: int, members: list[dict], working_days: int) -> str:
     cap = sum(m["capacity_per_day"] for m in members) * working_days
     if cap < quantity:
         return f" Not enough capacity: short by {quantity - cap} pieces. Consider a longer deadline."
-    if cap < quantity * 1.1:
+    if cap < quantity * config.CAPACITY_TIGHT_FACTOR:
         return f" Group capacity is {cap} in {working_days} days; tight."
     return ""
 

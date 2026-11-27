@@ -18,8 +18,8 @@ def is_behind(reported: int, assigned: int, elapsed_days: int, working_days: int
 
 
 def pieces_to_move(reported: int, assigned: int, capacity: int, days_left: int) -> int:
-    """What she cannot finish at full capacity; at least 1 when she is behind."""
-    return max(1, assigned - reported - capacity * max(days_left, 0))
+    """What she cannot finish at full capacity; at least MIN_REALLOCATION_PIECES when she is behind."""
+    return max(config.MIN_REALLOCATION_PIECES, assigned - reported - capacity * max(days_left, 0))
 
 
 def spare(capacity: int, days_left: int, assigned: int, reported: int) -> int:

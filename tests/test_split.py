@@ -34,3 +34,18 @@ def test_override_too_big():
 def test_capacity_note():
     assert capacity_note(500, MEMBERS, 12) == ""          # 600 capacity
     assert "short by 100" in capacity_note(700, MEMBERS, 12)
+
+
+def test_tight_factor_from_config(monkeypatch):
+    from core import config
+    assert capacity_note(560, MEMBERS, 12).endswith("tight.")  # 600 < 560 * 1.1
+    monkeypatch.setattr(config, "CAPACITY_TIGHT_FACTOR", 1.0)
+    assert capacity_note(560, MEMBERS, 12) == ""
+
+
+def test_min_reallocation_from_config(monkeypatch):
+    from core import config
+    from core.agents.track import pieces_to_move
+    assert pieces_to_move(30, 40, 4, 6) == 1
+    monkeypatch.setattr(config, "MIN_REALLOCATION_PIECES", 5)
+    assert pieces_to_move(30, 40, 4, 6) == 5

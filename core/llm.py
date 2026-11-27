@@ -44,7 +44,7 @@ def judge_photo(sample_url: str, reference_url: str) -> tuple[bool, str] | None:
             parts.append(types.Part.from_bytes(data=r.content, mime_type=r.headers.get("content-type", "image/jpeg")))
         resp = _client().models.generate_content(model=config.GEMINI_MODEL, contents=[PHOTO_PROMPT, *parts])
         d = json.loads(resp.text.strip().removeprefix("```json").removesuffix("```").strip())
-        return bool(d["match"]), str(d["reason"])[:300]
+        return bool(d["match"]), str(d["reason"])[:config.VISION_REASON_MAX_CHARS]
     except Exception as exc:  # any failure -> leader reviews manually (agreed fallback)
         log.warning("Gemini vision call failed, leader will review: %s: %s", type(exc).__name__, exc)
         return None
