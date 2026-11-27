@@ -4,7 +4,7 @@ ID prefixes: g_ group, m_ member, o_ order, a_ assignment, p_ progress,
 f_ quality flag, r_ reallocation proposal. Ledger rows use integer seq.
 Button values: "<action>:<entity_id>" (actions in docs/APP_FLOW.md §3).
 """
-from typing import Literal
+from typing import Literal, Protocol
 
 from pydantic import AwareDatetime, BaseModel
 
@@ -44,3 +44,17 @@ def parse_button(value: str) -> tuple[str, str]:
     if action not in BUTTON_ACTIONS or not entity_id:
         raise ValueError(f"bad button value: {value!r}")
     return action, entity_id
+
+
+class CoreAPI(Protocol):
+    """What Core exports to Channel: `from core import handle_event, register_member, member_for_telegram`."""
+
+    def handle_event(self, event: InboundEvent) -> list[OutboundMessage]:
+        """Every incoming message. Never raises; errors come back as a friendly reply."""
+
+    def register_member(self, telegram_user_id: int, join_code: str) -> OutboundMessage:
+        """Channel's `/join 1234`. Success: to_member_id is the member. Failure (wrong code, code used by
+        another phone, phone already linked to someone else): to_member_id is f"tg:{telegram_user_id}"."""
+
+    def member_for_telegram(self, telegram_user_id: int) -> tuple[str, str] | None:
+        """(member_id, group_id) for a registered Telegram user, else None (ask them to /join)."""

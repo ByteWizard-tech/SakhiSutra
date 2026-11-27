@@ -20,7 +20,8 @@ create table if not exists members (
   role text not null check (role in ('leader', 'member')),
   capacity_per_day integer not null check (capacity_per_day > 0),
   skills JSON not null default '[]',
-  rate_per_piece integer
+  rate_per_piece integer,
+  join_code text unique
 );
 
 create table if not exists orders (

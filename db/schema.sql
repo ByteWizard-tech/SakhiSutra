@@ -17,7 +17,8 @@ create table members (
   role text not null check (role in ('leader', 'member')),
   capacity_per_day int not null check (capacity_per_day > 0),
   skills text[] not null default '{}',
-  rate_per_piece int                         -- NOT DECIDED (piece vs hour); null = order labour rate
+  rate_per_piece int,                        -- NOT DECIDED (piece vs hour); null = order labour rate
+  join_code text unique                      -- 4 digits; Channel's /join maps telegram_user_id
 );
 
 create table orders (
