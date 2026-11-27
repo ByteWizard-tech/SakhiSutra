@@ -15,12 +15,14 @@ class Store(Protocol):
     def get(self, table: str, key: str) -> dict | None: ...
     def put(self, table: str, row: dict) -> dict: ...
     def find(self, table: str, **where) -> list[dict]: ...
+    def next_id(self, name: str) -> int: ...
 
 
 class MemoryStore:
     def __init__(self, with_seed: bool = True):
         self.tables: dict[str, dict[str, dict]] = {t: {} for t in TABLES}
         self.ledger: list[dict] = []
+        self.counters: dict[str, int] = {}
         if with_seed:
             self.put("groups", dict(seed.GROUP))
             for m in seed.MEMBERS:
@@ -37,6 +39,10 @@ class MemoryStore:
     def find(self, table, **where):
         return [dict(r) for r in self.tables[table].values()
                 if all(r.get(k) == v for k, v in where.items())]
+
+    def next_id(self, name):
+        self.counters[name] = self.counters.get(name, 0) + 1
+        return self.counters[name]
 
 
 def make_store() -> Store:

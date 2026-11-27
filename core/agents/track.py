@@ -47,8 +47,7 @@ def _progress(ctx, _, f):
     done = reported(ctx.store, order["order_id"], ctx.mid)
     add = min(f.get("pieces", 0), max(a["pieces"] - done, 0))
     if add:
-        n = len(ctx.store.find("progress")) + 1
-        ctx.store.put("progress", {"progress_id": f"p_{n}", "order_id": order["order_id"], "member_id": ctx.mid,
+        ctx.store.put("progress", {"progress_id": f"p_{ctx.store.next_id('p')}", "order_id": order["order_id"], "member_id": ctx.mid,
                                    "pieces": add, "ts": ctx.ev.ts.isoformat(),
                                    "source": ctx.ev.kind if ctx.ev.kind != "button" else "text"})
         ctx.log("units_produced", a["assignment_id"], {"pieces": add}, ctx.mid)
@@ -88,7 +87,7 @@ def check_member(ctx, order, member, a, done, delayed, on: date | None = None):
     leader = ctx.leader_id()
     if not helper:
         return [msg(leader, f"{member['name']} is behind ({why}). No one has {move} pieces of spare capacity.")]
-    rid = f"r_{len(store.find('reallocations')) + 1}"
+    rid = f"r_{store.next_id('r')}"
     store.put("reallocations", {"realloc_id": rid, "order_id": order["order_id"], "from_member_id": member["member_id"],
                                 "to_member_id": helper["member_id"], "pieces": move, "status": "proposed"})
     return [msg(leader, f"{member['name']} is behind: {done} done, {why}. Move {move} {order['product']}"

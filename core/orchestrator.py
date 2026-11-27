@@ -2,6 +2,8 @@
 
 Routing table: docs/AGENTS_ARCHITECTURE.md.
 """
+import logging
+import threading
 from typing import Protocol
 
 from core import config
@@ -82,10 +84,31 @@ def make_orchestrator() -> Orchestrator:
 _orchestrator: Orchestrator | None = None
 
 
+_lock = threading.RLock()  # one event at a time per process: IDs and ledger seq stay ordered
+log = logging.getLogger("sakhisutra.core")
+SORRY = "Sorry, something went wrong. The leader has been told."
+
+
 def handle_event(event: InboundEvent, store: Store | None = None) -> list[OutboundMessage]:
+    """Never raises to Channel: errors are logged and both member and leader are told."""
     global _orchestrator
-    _orchestrator = _orchestrator or make_orchestrator()
-    return _orchestrator.handle(event, store or default_store())
+    with _lock:
+        store = store or default_store()
+        try:
+            _orchestrator = _orchestrator or make_orchestrator()
+            return _orchestrator.handle(event, store)
+        except Exception as exc:
+            log.exception("handle_event failed: member=%s group=%s kind=%s button=%s ts=%s",
+                          event.member_id, event.group_id, event.kind, event.button_value, event.ts.isoformat())
+            out = [msg(event.member_id, SORRY)]
+            try:
+                leader = store.get("groups", event.group_id)["leader_member_id"]
+                if leader != event.member_id:
+                    out.append(msg(leader, f"Error while handling a {event.kind} message from "
+                                           f"{event.member_id}: {type(exc).__name__}. Please check the logs."))
+            except Exception:
+                log.exception("could not notify leader")
+            return out
 
 
 def _awaiting(ctx):

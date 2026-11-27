@@ -1,16 +1,26 @@
 """Thin Gemini wrapper. Only module that imports google.genai. Returns None when offline or on error."""
+import logging
+
 from core import config
+
+log = logging.getLogger("sakhisutra.llm")
+
+
+def _client():
+    from google import genai
+    from google.genai import types
+    return genai.Client(api_key=config.GEMINI_API_KEY,
+                        http_options=types.HttpOptions(timeout=config.GEMINI_TIMEOUT_S * 1000))  # ms
 
 
 def complete(prompt: str) -> str | None:
     if not config.GEMINI_API_KEY:
         return None
     try:
-        from google import genai
-        client = genai.Client(api_key=config.GEMINI_API_KEY)
-        resp = client.models.generate_content(model=config.GEMINI_MODEL, contents=prompt)
+        resp = _client().models.generate_content(model=config.GEMINI_MODEL, contents=prompt)
         return resp.text
-    except Exception:  # any API/network failure falls back to rules (APP_FLOW §5)
+    except Exception as exc:  # any API/network failure falls back to rules (APP_FLOW §5)
+        log.warning("Gemini text call failed, using rules: %s: %s", type(exc).__name__, exc)
         return None
 
 
@@ -26,16 +36,15 @@ def judge_photo(sample_url: str, reference_url: str) -> tuple[bool, str] | None:
         import json
 
         import httpx
-        from google import genai
         from google.genai import types
         parts = []
         for url in (reference_url, sample_url):
-            r = httpx.get(url, timeout=20)
+            r = httpx.get(url, timeout=config.PHOTO_DOWNLOAD_TIMEOUT_S)
             r.raise_for_status()
             parts.append(types.Part.from_bytes(data=r.content, mime_type=r.headers.get("content-type", "image/jpeg")))
-        client = genai.Client(api_key=config.GEMINI_API_KEY)
-        resp = client.models.generate_content(model=config.GEMINI_MODEL, contents=[PHOTO_PROMPT, *parts])
+        resp = _client().models.generate_content(model=config.GEMINI_MODEL, contents=[PHOTO_PROMPT, *parts])
         d = json.loads(resp.text.strip().removeprefix("```json").removesuffix("```").strip())
         return bool(d["match"]), str(d["reason"])[:300]
-    except Exception:  # any failure -> leader reviews manually (agreed fallback)
+    except Exception as exc:  # any failure -> leader reviews manually (agreed fallback)
+        log.warning("Gemini vision call failed, leader will review: %s: %s", type(exc).__name__, exc)
         return None

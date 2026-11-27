@@ -54,7 +54,7 @@ def _new_order(ctx, _, f):
         return [ctx.reply("How many pieces, and in how many days?")]
     product = f.get("product") or "pieces"
     b = breakdown(f["quantity"])
-    oid = f"o_{len(ctx.store.find('orders')) + 1}"
+    oid = f"o_{ctx.store.next_id('o')}"
     ev = ctx.ev
     ctx.store.put("orders", {
         "order_id": oid, "group_id": ev.group_id, "buyer": None, "product": product,

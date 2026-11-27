@@ -30,7 +30,7 @@ def _photo(ctx):
     ok, reason = judge(ctx.ev.photo_url, ctx.store.get("groups", ctx.ev.group_id).get("reference_photo_url"))
     if ok:
         return [ctx.reply("Looks good, it matches the reference piece.", speak=True)]
-    fid = f"f_{len(ctx.store.find('quality_flags')) + 1}"
+    fid = f"f_{ctx.store.next_id('f')}"
     pieces = reported(ctx.store, order["order_id"], ctx.mid)
     ctx.store.put("quality_flags", {"flag_id": fid, "order_id": order["order_id"], "member_id": ctx.mid,
                                     "photo_url": ctx.ev.photo_url, "reason": reason, "pieces": pieces,
