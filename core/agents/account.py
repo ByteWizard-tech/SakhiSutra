@@ -28,8 +28,8 @@ def handle(ctx, action="account_query", target=None, fields=None):
     if not order:
         return [ctx.reply(f"{ctx.member['name']}, you have no tasks yet.", speak=True)]
     # privacy: only this member's rows are read below
-    paid_rows = [r for r in store.ledger_rows() if r["event_type"] == "payout_paid" and r["member_id"] == mid
-                 and r["entity_id"] == a["assignment_id"]]
+    mine = [r for r in store.ledger_rows() if r["event_type"] == "payout_paid" and r["member_id"] == mid]
+    paid_rows = [r for r in mine if r["entity_id"] == a["assignment_id"]]
     submitted = reported(store, order["order_id"], mid)
     if paid_rows:
         r = paid_rows[-1]
@@ -37,6 +37,9 @@ def handle(ctx, action="account_query", target=None, fields=None):
                             r["payload"]["rate"], r["payload"]["amount"], date.fromisoformat(r["ts"][:10]))
     else:
         text = member_reply(ctx.member["name"], order["product"], submitted, 0, pay.labour_per_piece(order), None)
+    if mine:
+        n = len({r["entity_id"] for r in mine})
+        text += f" All orders so far: {fmt_inr(sum(r['payload']['amount'] for r in mine))} from {n} order{'s' * (n > 1)}."
     out = [ctx.reply(text, speak=True)]
     if ctx.is_leader:
         paid = sum(r["payload"]["amount"] for r in store.ledger_rows()
