@@ -34,18 +34,21 @@ def orders(group_id: str, store: Store = Depends(get_store)):
 
 
 @app.get("/api/orders/{order_id}/progress")
-def progress(order_id: str, store: Store = Depends(get_store)):
+def progress(order_id: str, as_of: date | None = None, store: Store = Depends(get_store)):
+    """`behind` is judged on the order's own calendar: as_of (default today, IST) clamped to [start, due]."""
     o = _order(store, order_id)
     due, days = dates(o)
-    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-    elapsed = (min(today, due) - date.fromisoformat(o["created_at"][:10])).days
+    start = date.fromisoformat(o["created_at"][:10])
+    on = min(max(as_of or datetime.now(ZoneInfo("Asia/Kolkata")).date(), start), due)
+    elapsed = (on - start).days
     rows = []
     for a in store.find("assignments", order_id=order_id):
         rep = reported(store, order_id, a["member_id"])
         rows.append({"member_id": a["member_id"], "name": store.get("members", a["member_id"])["name"],
                      "assigned": a["pieces"], "reported": rep,
                      "accepted": pay.accepted(a["pieces"], rep, rejected(store, order_id, a["member_id"])),
-                     "due_date": a["due_date"],
+                     "due_date": a["due_date"], "as_of": on.isoformat(),
+                     "expected": track.expected(a["pieces"], elapsed, days),
                      "behind": o["status"] in ACTIVE and track.is_behind(rep, a["pieces"], elapsed, days)})
     return rows
 
