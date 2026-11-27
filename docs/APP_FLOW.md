@@ -52,7 +52,7 @@ InboundEvent
 3. **Approve split** → each member gets `speak=true`: "Lakshmi, 40 kurtas for you. Please deliver by the 15th." Ledger: `split_approved`, plus one `assigned` row per member.
 4. **Progress.** Members report pieces → `progress` row plus ledger `units_produced`. Track compares the cumulative count with the expected count. If a member is behind (see thresholds) or says "delayed", Track finds members with spare capacity and sends the leader: "Rekha is behind: 5 of 20 expected. Move 15 kurtas to Kavya (spare 24)?" Buttons: Accept / Reject.
 5. **Quality.** A member sends a photo → Check compares it with the reference. If it matches, the reply is "Looks good, matches the reference." If it differs, a `quality_flags` row is created, and the leader gets the reason with Accept / Reject buttons. A flag is never an automatic rejection.
-6. **Delivery.** Pieces are accepted when the leader accepts the batch (demo: reported pieces minus pieces under rejected flags). Ledger `units_accepted`, `delivered` with the date (keeps the on-time record).
+6. **Delivery.** Automatic once every assigned piece is reported **and** no quality flag is open (resolving the last flag can trigger it). Accepted = min(assigned, reported) − pieces under `rejected_by_group` flags. Ledger `units_accepted`, `delivered` with the date (keeps the on-time record).
 7. **Pay.** Pay agent: share = accepted pieces × ₹90. The leader gets the list plus the total and the reason. Buttons: Approve / Change. Ledger `payout_proposed`. **Only `approve_payout` writes `payout_paid`.** Each member then hears only her own amount.
 8. **My account.** Lakshmi: "How much did I earn?" → "You submitted 40 kurtas, 40 accepted. You earned ₹3,600 (40 × ₹90 labour), approved on 22 Dec." Only her rows are queried.
 
@@ -64,6 +64,6 @@ InboundEvent
 | Total capacity cannot meet the deadline | Split still allocates, but the reason warns: "Group capacity is 540 in 12 days; tight." If capacity < quantity: "Not enough capacity: short by N pieces. Consider a longer deadline." |
 | Progress report exceeds assigned pieces | Clamp to assigned, then reply with the clamped number |
 | Gemini error or timeout | Fall back to the rules parser and templates; never fail the event |
-| Vision error | Create a flag with reason "Automatic check unavailable; leader please review" and an `approve_photo` button |
+| Vision error, offline, or no reference photo | Create a flag with reason "Automatic check unavailable; leader please review" and an `approve_photo` button |
 | Payout approval with open flags | Reply "Resolve N open quality flags first." |
 | `verify_chain()` false | API reports `chain_verified=false` plus the first bad seq |

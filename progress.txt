@@ -7,14 +7,22 @@ COMPLETED:
 - 2026-11-27 Phase 2 (2.1-2.6): core/money.py, agents/price.py, core/llm.py (Gemini, offline->None),
   core/intents.py (rules + validated LLM JSON), agents/split.py, core/orchestrator.py
   (new order, approve/change quote, approve/change split, task voice notes). 41 tests pass.
+- 2026-11-27 Phase 3 (3.1-3.5): agents track/check/pay/account, progress + reallocation, photo flags
+  (fallback approve_photo), auto-delivery, payout approval gate + change_payout, My account from ledger,
+  core/api.py (4 GET endpoints). Full demo arc passes in tests: Rekha delay -> 11 moved to Kavya,
+  Meena flag, ₹45,000 paid, Lakshmi ₹3,600. 51 tests pass.
 IN PROGRESS:
 - (none)
 NEXT:
 - 28 Nov kickoff: Nithin to confirm shared/contract.py, requirements.txt, .env.example (drafted by A), button actions, API paths
 - Checkpoint 1 (5 Dec): wire Nithin's bot to handle_event
-- Phase 3.1 Track agent + progress handling
+- Phase 3.6 SupabaseStore (needs SUPABASE_URL/KEY; run db/schema.sql + db/seed.sql there)
+- Phase 4 demo/demo_order.json + core/cli.py (tests/test_phase3.py::test_full_demo_arc is the script to copy)
 KNOWN BUGS / UNVERIFIED:
 - db/schema.sql and db/seed.sql not yet run against Postgres (no local psql); verify on Supabase in step 3.6
 - While an order awaits a leader Change reply, all leader text goes to that reply (no cancel yet)
 - Explanations are templates; Gemini rewording of reasons not wired (numbers must stay Python)
 - Gemini path untested live (no key yet); only mocked
+- API reads private orchestrator helpers (_dates/_reported); fine for now, move to a query module if it grows
+- Gemini vision (llm.judge_photo) untested live; offline always gives the manual-review flag
+- API uses in-memory store per process: dashboard only sees bot data once SupabaseStore lands

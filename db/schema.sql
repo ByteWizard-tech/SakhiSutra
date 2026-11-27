@@ -37,7 +37,8 @@ create table orders (
   status text not null check (status in
     ('draft', 'quote_approved', 'split_approved', 'in_production', 'delivered', 'paid')),
   delivered_at date,                         -- on-time delivery record
-  awaiting text check (awaiting in ('price', 'split'))  -- leader reply expected after a Change tap
+  awaiting text check (awaiting in ('price', 'split', 'payout')),  -- leader reply expected after a Change tap
+  payout_overrides jsonb                     -- {member_id: amount} set by leader via change_payout
 );
 
 create table assignments (

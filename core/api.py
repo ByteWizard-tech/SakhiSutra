@@ -1,0 +1,60 @@
+"""Read-only dashboard API (GET only). Paths PROPOSED in docs/BACKEND_STRUCTURE.md §6; agree with Nithin."""
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends, FastAPI, HTTPException
+
+from core import orchestrator as orch
+from core.agents import pay, track
+from core.ledger import verify_chain
+from core.store import Store
+
+app = FastAPI(title="SakhiSutra Core (read-only)")
+
+
+def get_store() -> Store:
+    return orch.default_store()
+
+
+def _order(store, order_id):
+    o = store.get("orders", order_id)
+    if not o:
+        raise HTTPException(404, "order not found")
+    return o
+
+
+@app.get("/api/groups/{group_id}/orders")
+def orders(group_id: str, store: Store = Depends(get_store)):
+    return [{k: o[k] for k in ("order_id", "product", "quantity", "deadline", "status",
+                               "quoted_price_per_piece", "delivered_at")}
+            for o in store.find("orders", group_id=group_id)]
+
+
+@app.get("/api/orders/{order_id}/progress")
+def progress(order_id: str, store: Store = Depends(get_store)):
+    o = _order(store, order_id)
+    due, days = orch._dates(o)
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    elapsed = (min(today, due) - date.fromisoformat(o["created_at"][:10])).days
+    rows = []
+    for a in store.find("assignments", order_id=order_id):
+        rep = orch._reported(store, order_id, a["member_id"])
+        rows.append({"member_id": a["member_id"], "name": store.get("members", a["member_id"])["name"],
+                     "assigned": a["pieces"], "reported": rep,
+                     "accepted": pay.accepted(a["pieces"], rep, orch._rejected(store, order_id, a["member_id"])),
+                     "due_date": a["due_date"],
+                     "behind": o["status"] in orch.ACTIVE and track.is_behind(rep, a["pieces"], elapsed, days)})
+    return rows
+
+
+@app.get("/api/orders/{order_id}/flags")
+def flags(order_id: str, store: Store = Depends(get_store)):
+    _order(store, order_id)
+    return store.find("quality_flags", order_id=order_id)
+
+
+@app.get("/api/groups/{group_id}/ledger")
+def ledger(group_id: str, store: Store = Depends(get_store)):
+    ok, bad = verify_chain(store.ledger)  # chain spans all groups; verify whole chain, then filter
+    return {"rows": [r for r in store.ledger if r["group_id"] == group_id],
+            "chain_verified": ok, "first_bad_seq": bad}
