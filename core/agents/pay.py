@@ -69,7 +69,7 @@ def propose(ctx, order):
         order["payout_paused"] = False  # a new proposal answers the query
         ctx.store.put("orders", order)
     rule = "Needs the leader's approval." if config.APPROVAL_RULE == "leader" else (
-        f"Needs approval from the leader and more than half of the group ({needed(len(names))} of {len(names)}).")
+        f"Needs the leader's approval plus {needed(len(names))} member approvals (more than half of the {len(names)}).")
     out = [msg(ctx.leader_id(), f"All {order['quantity']} {order['product']} delivered. Proposed payout: accepted pieces"
                f" × {fmt_inr(rate)} labour each. Total {fmt_inr(total)}. {rule}\n{lines}",
                buttons=[("Approve", f"approve_payout:{oid}"), ("Change", f"change_payout:{oid}")])]
@@ -89,7 +89,7 @@ def _votes(ctx, order) -> set[str]:
 
 
 def needed(group_size: int) -> int:
-    """More than half of the group's members."""
+    """Member approvals needed besides the leader's: more than half of the group's members."""
     return group_size // 2 + 1
 
 
@@ -119,9 +119,13 @@ def _approve(ctx, order):
         if order.get("payout_paused"):
             return [ctx.reply("Thank you, your approval is noted. The payout is paused until the leader "
                               "reviews a question.")]
-        if not (ctx.leader_id() in votes and len(votes) >= needed(group)):
-            leader_note = "" if ctx.leader_id() in votes else ", including the leader"
-            return [ctx.reply(f"Thank you. {len(votes)} of {group} have approved; {needed(group)} needed{leader_note}.")]
+        need, leader_in = needed(group), ctx.leader_id() in votes
+        members_in = len(votes - {ctx.leader_id()})  # the leader's vote is separate from the member majority
+        if members_in >= need and not leader_in:
+            return [ctx.reply(f"Thank you. All {need} member approvals in; waiting for the leader.")]
+        if members_in < need:
+            tail = "the leader has approved" if leader_in else "the leader's approval is also needed"
+            return [ctx.reply(f"Thank you. {members_in} of {need} members have approved; {tail}.")]
     return _pay(ctx, order, sorted(votes), rule)
 
 

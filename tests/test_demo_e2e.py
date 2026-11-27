@@ -27,5 +27,16 @@ def test_demo_payout_has_majority_votes_first():
     s = run(str(DEMO), io.StringIO())
     types = [r["event_type"] for r in s.ledger]
     votes = [r for r in s.ledger if r["event_type"] == "payout_vote"]
-    assert len(votes) >= 7 and "m_savitha" in {r["member_id"] for r in votes}
+    voters = {r["member_id"] for r in votes}
+    assert "m_savitha" in voters and len(voters - {"m_savitha"}) >= 7  # leader + 7 members
     assert max(r["seq"] for r in votes) < types.index("payout_approved") + 1
+
+
+
+def test_demo_vote_wording():
+    out = io.StringIO()
+    run(str(DEMO), out)
+    text = out.getvalue()
+    assert "Thank you. 6 of 7 members have approved; the leader's approval is also needed." in text
+    assert "Thank you. All 7 member approvals in; waiting for the leader." in text
+    assert "Payout approved by 8 members" in text

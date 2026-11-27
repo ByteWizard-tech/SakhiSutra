@@ -26,7 +26,7 @@ and a read-only FastAPI for the leader dashboard.
 |---|---|
 | LLM | **Gemini free tier** (text and vision), behind `core/llm.py` |
 | Orchestration | **Plain Python router** (`LocalOrchestrator`, default) plus five agent modules with explicit hand-offs. `LyzrOrchestrator` (`ORCHESTRATOR=lyzr`) is a **stub**: it would replace only intent understanding; no Lyzr call is made yet. See `AGENTS_ARCHITECTURE.md`. |
-| Payout approval | **Majority** (default, `APPROVAL_RULE=majority`): the leader **and** more than half of the group's members (7 of 12) must tap Approve. Any member can tap Query to pause it. `APPROVAL_RULE=leader` (leader alone) still works. Changed 27 Nov 2026 from leader-only. |
+| Payout approval | **Majority** (default, `APPROVAL_RULE=majority`): the leader **and** more than half of the group's members (leader + 7 members of 12; the leader is not counted in the 7) must tap Approve. Any member can tap Query to pause it. `APPROVAL_RULE=leader` (leader alone) still works. Changed 27 Nov 2026 from leader-only. |
 | Money maths | Plain Python only, never the LLM. Integer rupees. |
 | Offline mode | With no `GEMINI_API_KEY`, the orchestrator uses a deterministic rule-based parser and template explanations. The CLI demo and all tests run this way. |
 | Storage | A `Store` interface: `SQLiteStore` (**default**, `STORE=sqlite`, file `data/sakhisutra.db`), `MemoryStore` (tests, CLI default), `SupabaseStore` (`STORE=supabase`; written, not yet run against a real project). |

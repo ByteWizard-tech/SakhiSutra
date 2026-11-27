@@ -72,7 +72,7 @@ In Postgres, `orders.created_at` and `ledger.ts` are `text` so the ISO string wi
 **Pay** — `accepted = min(assigned, reported) − Σ pieces of rejected_by_group flags`. `share = accepted × orders.labour_per_piece` (demo ₹90). `distributed = Σ shares`. Demo Lakshmi: 40 × 90 = **₹3,600**. Group total ₹45,000.
 On payout: `group_fund = margin_per_piece × Σ accepted` (demo 35 × 500 = **₹17,500**) and `overhead_reserved = overhead_per_piece × Σ accepted` (15 × 500 = ₹7,500), each a ledger row. How the fund is later used is NOT DECIDED.
 
-**Approval** — majority rule: approve when the leader has voted and `votes ≥ group_size // 2 + 1` (12 → 7), counting votes since the latest `payout_proposed`. A `query_payout` pauses; the leader's vote resumes. `APPROVAL_RULE=leader`: the leader's tap alone.
+**Approval** — majority rule: approve when the leader has voted **and** at least `group_size // 2 + 1` other members have voted (12 → leader + 7 members = 8 approvals), counting votes since the latest `payout_proposed`. The leader's vote does not count toward the 7. A `query_payout` pauses; the leader's vote resumes. `APPROVAL_RULE=leader`: the leader's tap alone.
 
 **Leader price change** — `left = price − material − overhead` (must be > 0); `labour = round(fair_labour × left / (fair_labour + fair_margin))`; `margin = left − labour`. Demo ₹280 → labour ₹76, margin ₹29.
 

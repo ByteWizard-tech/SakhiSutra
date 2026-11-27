@@ -25,30 +25,41 @@ def test_each_member_gets_her_own_line():
     assert [b.value for b in lak.buttons] == ["approve_payout:o_1", "query_payout:o_1"]
     assert "Kavya" not in lak.text
     leader = next(m for m in out if m.to_member_id == "m_savitha")
-    assert "7 of 12" in leader.text
+    assert "Needs the leader's approval plus 7 member approvals (more than half of the 12)." in leader.text
 
 
 def test_leader_alone_not_enough_and_members_alone_not_enough():
     s, _ = _delivered()
     [r] = tap(s, "approve_payout:o_1", day=15)
-    assert "1 of 12 have approved; 7 needed" in r.text and not paid(s)
+    assert r.text == "Thank you. 0 of 7 members have approved; the leader has approved." and not paid(s)
     s, _ = _delivered()
-    for mid in VOTERS + ["m_kavya", "m_rekha"]:  # 9 members, no leader
+    [r] = tap(s, "approve_payout:o_1", day=15, member="m_lakshmi")
+    assert r.text == "Thank you. 1 of 7 members have approved; the leader's approval is also needed."
+    for mid in VOTERS[1:] + ["m_kavya", "m_rekha"]:  # 9 members, no leader
         [r] = tap(s, "approve_payout:o_1", day=15, member=mid)
-    assert "including the leader" in r.text and not paid(s)
+    assert r.text == "Thank you. All 7 member approvals in; waiting for the leader." and not paid(s)
     tap(s, "approve_payout:o_1", day=15)
     assert len(paid(s)) == 12
 
 
-def test_exactly_majority_with_leader_pays_and_votes_logged():
+def test_leader_plus_six_members_not_enough():
     s, _ = _delivered()
     for mid in VOTERS[:6]:
         tap(s, "approve_payout:o_1", day=15, member=mid)
-    assert not paid(s)
-    tap(s, "approve_payout:o_1", day=15)  # leader = 7th
+    [r] = tap(s, "approve_payout:o_1", day=15)  # leader + 6 members = 7 approvals: not enough
+    assert r.text == "Thank you. 6 of 7 members have approved; the leader has approved." and not paid(s)
+
+
+def test_leader_plus_seven_members_pays_and_votes_logged():
+    s, _ = _delivered()
+    for mid in VOTERS[:6]:
+        tap(s, "approve_payout:o_1", day=15, member=mid)
+    [r] = tap(s, "approve_payout:o_1", day=15, member=VOTERS[6])
+    assert r.text == "Thank you. All 7 member approvals in; waiting for the leader." and not paid(s)
+    tap(s, "approve_payout:o_1", day=15)  # leader: 8 approvals
     assert len(paid(s)) == 12
     votes = [r for r in s.ledger if r["event_type"] == "payout_vote"]
-    assert len(votes) == 7 and {r["member_id"] for r in votes} == set(VOTERS[:6]) | {"m_savitha"}
+    assert len(votes) == 8 and {r["member_id"] for r in votes} == set(VOTERS) | {"m_savitha"}
     types = [r["event_type"] for r in s.ledger]
     assert types.index("payout_approved") > max(i for i, t in enumerate(types) if t == "payout_vote")
 
@@ -79,4 +90,4 @@ def test_change_resets_votes():
     tap(s, "change_payout:o_1", day=15)
     say(s, "m_savitha", "Lakshmi 3500", day=15)
     [r] = tap(s, "approve_payout:o_1", day=15)  # old votes no longer count
-    assert "1 of 12" in r.text and not paid(s)
+    assert r.text == "Thank you. 0 of 7 members have approved; the leader has approved." and not paid(s)
