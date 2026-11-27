@@ -69,7 +69,8 @@ def test_full_demo_arc():
     assert "₹3,600" in lak.text and lak.speak
     [acct] = say(s, "m_lakshmi", "How much did I earn?", day=16)
     assert acct.text == ("Lakshmi, you submitted 40 cotton kurtas, 40 accepted. "
-                         "You earned ₹3,600 (40 × ₹90 labour), approved on 15 Dec.")
+                         "You earned ₹3,600 (40 × ₹90 labour), approved on 15 Dec. "
+                         "All orders so far: ₹3,600 from 1 order.")
     assert not any(n in acct.text for mid, n in NAME.items() if mid != "m_lakshmi")
     assert s.get("orders", "o_1")["status"] == "paid"
     assert s.get("orders", "o_1")["delivered_at"] == "2026-12-14"
