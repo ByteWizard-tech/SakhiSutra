@@ -56,9 +56,10 @@ def test_unknown_member():
 
 
 def test_missing_fields_asks():
-    from core.orchestrator import _new_order
+    from core.agents import price
+    from core.agents.common import Ctx
     s = MemoryStore()
-    [r] = _new_order(s, ev("m_savitha"), s.get("members", "m_savitha"), {"product": "kurtas"})
+    [r] = price.handle(Ctx(s, ev("m_savitha"), s.get("members", "m_savitha")), "new_order", None, {"product": "kurtas"})
     assert r.text == "How many pieces, and in how many days?"
     assert s.find("orders") == []
 

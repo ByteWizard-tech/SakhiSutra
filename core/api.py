@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from core import orchestrator as orch
 from core.agents import pay, track
+from core.agents.common import ACTIVE, dates, rejected, reported
 from core.ledger import verify_chain
 from core.store import Store
 
@@ -33,17 +34,17 @@ def orders(group_id: str, store: Store = Depends(get_store)):
 @app.get("/api/orders/{order_id}/progress")
 def progress(order_id: str, store: Store = Depends(get_store)):
     o = _order(store, order_id)
-    due, days = orch._dates(o)
+    due, days = dates(o)
     today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     elapsed = (min(today, due) - date.fromisoformat(o["created_at"][:10])).days
     rows = []
     for a in store.find("assignments", order_id=order_id):
-        rep = orch._reported(store, order_id, a["member_id"])
+        rep = reported(store, order_id, a["member_id"])
         rows.append({"member_id": a["member_id"], "name": store.get("members", a["member_id"])["name"],
                      "assigned": a["pieces"], "reported": rep,
-                     "accepted": pay.accepted(a["pieces"], rep, orch._rejected(store, order_id, a["member_id"])),
+                     "accepted": pay.accepted(a["pieces"], rep, rejected(store, order_id, a["member_id"])),
                      "due_date": a["due_date"],
-                     "behind": o["status"] in orch.ACTIVE and track.is_behind(rep, a["pieces"], elapsed, days)})
+                     "behind": o["status"] in ACTIVE and track.is_behind(rep, a["pieces"], elapsed, days)})
     return rows
 
 

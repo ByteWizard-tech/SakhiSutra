@@ -1,4 +1,7 @@
 """Price agent: cost breakdown in plain Python; text is a template (numbers never from the LLM)."""
+import re
+from datetime import timedelta
+
 from core import config
 from core.money import fmt_inr
 
@@ -30,3 +33,72 @@ def explain(b: dict, product: str) -> str:
     if b["uplift"] > 0:
         text += f" A guess of {fmt_inr(b['guess'])} would lose {fmt_inr(b['uplift'])}."
     return text + " (Sample costs, illustrative.)"
+
+
+# ---------- workflow ----------
+
+def handle(ctx, action, target=None, fields=None):
+    """new_order (fields) | approve_quote / change_quote (target=order) | reply (target=order)."""
+    return {"new_order": _new_order, "approve_quote": _approve, "change_quote": _change,
+            "reply": _set_price}[action](ctx, target, fields or {})
+
+
+def _quote_msg(ctx, oid, text):
+    return ctx.reply(text, buttons=[("Approve", f"approve_quote:{oid}"), ("Change", f"change_quote:{oid}")])
+
+
+def _new_order(ctx, _, f):
+    if not ctx.is_leader:
+        return [ctx.reply("Only the leader can start a new order.")]
+    if not f.get("quantity") or not f.get("deadline_days"):
+        return [ctx.reply("How many pieces, and in how many days?")]
+    product = f.get("product") or "pieces"
+    b = breakdown(f["quantity"])
+    oid = f"o_{len(ctx.store.find('orders')) + 1}"
+    ev = ctx.ev
+    ctx.store.put("orders", {
+        "order_id": oid, "group_id": ev.group_id, "buyer": None, "product": product,
+        "quantity": f["quantity"], "created_at": ev.ts.isoformat(),
+        "deadline": (ev.ts.date() + timedelta(days=f["deadline_days"])).isoformat(),
+        "material_per_piece": b["material"], "labour_hours_per_piece": b["labour_hours"],
+        "hourly_wage": b["hourly_wage"], "overhead_per_piece": b["overhead"],
+        "margin_per_piece": b["margin"], "quoted_price_per_piece": b["fair"],
+        "status": "draft", "delivered_at": None, "awaiting": None})
+    ctx.log("quote_proposed", oid, b)
+    return [_quote_msg(ctx, oid, explain(b, product))]
+
+
+def _set_price(ctx, order, _):
+    n = re.search(r"\d+", ctx.ev.text)
+    if not n:
+        return [ctx.reply("Please say the new price per piece, for example 280.")]
+    p = int(n.group())
+    b = breakdown(order["quantity"])
+    order.update(quoted_price_per_piece=p, awaiting=None)
+    ctx.store.put("orders", order)
+    ctx.log("quote_proposed", order["order_id"], {"price_per_piece": p, "set_by": "leader"})
+    note = f" This is {fmt_inr(b['fair'] - p)} below the fair price." if p < b["fair"] else ""
+    if p < b["minimum"]:
+        note += f" It is below the minimum {fmt_inr(b['minimum'])}, so the group margin is gone."
+    text = (f"Quote set to {fmt_inr(p)} per piece by the leader: {fmt_inr(p * order['quantity'])}"
+            f" for {order['quantity']}. Fair price was {fmt_inr(b['fair'])}.{note}")
+    return [_quote_msg(ctx, order["order_id"], text)]
+
+
+def _approve(ctx, order, _):
+    from core.agents import split  # hand-off: approved quote -> Split agent
+    if order["status"] != "draft":
+        return [ctx.reply("Already approved.")]
+    order.update(status="quote_approved", awaiting=None)
+    ctx.store.put("orders", order)
+    p = order["quoted_price_per_piece"]
+    ctx.log("quote_approved", order["order_id"], {"price_per_piece": p, "total": p * order["quantity"]}, ctx.mid)
+    return split.propose(ctx, order)
+
+
+def _change(ctx, order, _):
+    if order["status"] != "draft":
+        return [ctx.reply("Already approved.")]
+    order["awaiting"] = "price"
+    ctx.store.put("orders", order)
+    return [ctx.reply("What price per piece should we quote?")]
