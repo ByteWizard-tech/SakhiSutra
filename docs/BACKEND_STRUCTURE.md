@@ -107,7 +107,7 @@ create table ledger (
   seq bigint primary key, ts timestamptz not null, group_id text not null,
   event_type text not null, entity_id text not null, member_id text,
   payload jsonb not null, prev_hash text not null, hash text not null unique);
--- append-only: revoke update, delete on ledger from anon, authenticated;
+-- append-only: a trigger raises on any update or delete (see db/schema.sql)
 ```
 
 ## 4. Maths (plain Python, integer ₹)

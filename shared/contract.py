@@ -1,0 +1,46 @@
+"""Binding Core <-> Channel interface. Change only with both people's agreement.
+
+ID prefixes: g_ group, m_ member, o_ order, a_ assignment, p_ progress,
+f_ quality flag, r_ reallocation proposal. Ledger rows use integer seq.
+Button values: "<action>:<entity_id>" (actions in docs/APP_FLOW.md §3).
+"""
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel
+
+BUTTON_ACTIONS = {
+    "approve_quote", "change_quote", "approve_split", "change_split",
+    "accept_reallocation", "reject_reallocation", "accept_flag", "reject_flag",
+    "approve_photo", "approve_payout", "change_payout",
+}
+
+
+class InboundEvent(BaseModel):
+    member_id: str
+    group_id: str
+    kind: Literal["text", "voice", "photo", "button"]
+    text: str = ""
+    original_text: str = ""
+    lang: str = "kn"
+    photo_url: str | None = None
+    button_value: str | None = None
+    ts: AwareDatetime
+
+
+class Button(BaseModel):
+    label: str
+    value: str
+
+
+class OutboundMessage(BaseModel):
+    to_member_id: str
+    text: str
+    speak: bool = False
+    buttons: list[Button] = []
+
+
+def parse_button(value: str) -> tuple[str, str]:
+    action, _, entity_id = value.partition(":")
+    if action not in BUTTON_ACTIONS or not entity_id:
+        raise ValueError(f"bad button value: {value!r}")
+    return action, entity_id

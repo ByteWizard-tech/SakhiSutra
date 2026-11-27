@@ -1,10 +1,13 @@
 COMPLETED:
-- 2026-11-27 Doc-first setup: docs/ (6 canonical docs), CLAUDE.md, AGENTS.md, lessons.md, progress.txt on branch core
+- 2026-11-27 Doc-first setup: docs/ (6 canonical docs), CLAUDE.md, AGENTS.md, lessons.md, progress.txt
 - Decisions locked: Gemini, plain Python router (no Lyzr runtime dep), leader approves payout
+- 2026-11-27 Phase 1 (1.1-1.6): .venv (py3.11 via uv), requirements.txt, .env.example, .gitignore,
+  shared/contract.py, core/config.py, core/ledger.py, core/seed.py, core/store.py (MemoryStore),
+  db/schema.sql, db/seed.sql (generated). 11 tests pass.
 IN PROGRESS:
 - (none)
 NEXT:
-- 28 Nov kickoff with Nithin: agree shared/contract.py, button actions, API paths (IMPLEMENTATION_PLAN Phase 0)
-- Phase 1.1: uv venv (Python 3.11 not installed yet: `uv python install 3.11`), requirements.txt, .env.example, .gitignore
-KNOWN BUGS:
-- (none)
+- 28 Nov kickoff: Nithin to confirm shared/contract.py, requirements.txt, .env.example (drafted by A), button actions, API paths
+- Phase 2.1 core/money.py fmt_inr, then 2.2 Price agent
+KNOWN BUGS / UNVERIFIED:
+- db/schema.sql and db/seed.sql not yet run against Postgres (no local psql); verify on Supabase in step 3.6

@@ -20,7 +20,7 @@ Versions checked against PyPI on 27 Nov 2026. Do not add a package not listed he
 | google-genai | 3.6.1 | Gemini text (intent and explanations) plus vision (Check agent) |
 | python-dotenv | 1.2.4 | load `.env` |
 | pytest | 9.2.0 | tests |
-| httpx | 0.29.0 | FastAPI TestClient; downloading photo bytes for Check |
+| httpx | 0.28.1 | FastAPI TestClient; downloading photo bytes for Check |
 
 Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dumps(sort_keys=True, separators=(",",":"), ensure_ascii=False)`), dates (`datetime`, `zoneinfo` Asia/Kolkata), CLI (`argparse`).
 

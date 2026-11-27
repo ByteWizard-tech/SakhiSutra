@@ -1,0 +1,26 @@
+"""All tunable numbers. Values marked PLACEHOLDER are NOT DECIDED; demo figures are illustrative."""
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def _num(key, default, cast=int):
+    return cast(os.getenv(key, default))
+
+
+MATERIAL_PER_PIECE = _num("MATERIAL_PER_PIECE", 160)            # illustrative
+LABOUR_HOURS_PER_PIECE = _num("LABOUR_HOURS_PER_PIECE", 1.5, float)  # illustrative
+HOURLY_WAGE = _num("HOURLY_WAGE", 60)            # PLACEHOLDER: NOT DECIDED (wage source)
+OVERHEAD_PER_PIECE = _num("OVERHEAD_PER_PIECE", 15)  # PLACEHOLDER: NOT DECIDED (estimation)
+MARGIN_PER_PIECE = _num("MARGIN_PER_PIECE", 35)  # PLACEHOLDER: NOT DECIDED (margin %)
+GUESS_PRICE_PER_PIECE = _num("GUESS_PRICE_PER_PIECE", 210)  # illustrative comparison
+QC_BUFFER_DAYS = _num("QC_BUFFER_DAYS", 8)       # PLACEHOLDER: NOT DECIDED
+TRACK_BEHIND_RATIO = _num("TRACK_BEHIND_RATIO", 0.7, float)  # PLACEHOLDER: NOT DECIDED
+APPROVAL_RULE = os.getenv("APPROVAL_RULE", "leader")  # decided for demo; majority later
+STORE = os.getenv("STORE", "memory")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
