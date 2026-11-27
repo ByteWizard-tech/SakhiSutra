@@ -4,10 +4,17 @@ COMPLETED:
 - 2026-11-27 Phase 1 (1.1-1.6): .venv (py3.11 via uv), requirements.txt, .env.example, .gitignore,
   shared/contract.py, core/config.py, core/ledger.py, core/seed.py, core/store.py (MemoryStore),
   db/schema.sql, db/seed.sql (generated). 11 tests pass.
+- 2026-11-27 Phase 2 (2.1-2.6): core/money.py, agents/price.py, core/llm.py (Gemini, offline->None),
+  core/intents.py (rules + validated LLM JSON), agents/split.py, core/orchestrator.py
+  (new order, approve/change quote, approve/change split, task voice notes). 41 tests pass.
 IN PROGRESS:
 - (none)
 NEXT:
 - 28 Nov kickoff: Nithin to confirm shared/contract.py, requirements.txt, .env.example (drafted by A), button actions, API paths
-- Phase 2.1 core/money.py fmt_inr, then 2.2 Price agent
+- Checkpoint 1 (5 Dec): wire Nithin's bot to handle_event
+- Phase 3.1 Track agent + progress handling
 KNOWN BUGS / UNVERIFIED:
 - db/schema.sql and db/seed.sql not yet run against Postgres (no local psql); verify on Supabase in step 3.6
+- While an order awaits a leader Change reply, all leader text goes to that reply (no cancel yet)
+- Explanations are templates; Gemini rewording of reasons not wired (numbers must stay Python)
+- Gemini path untested live (no key yet); only mocked

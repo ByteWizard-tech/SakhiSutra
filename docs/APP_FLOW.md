@@ -47,7 +47,7 @@ InboundEvent
 ## 4. Order lifecycle (the demo arc)
 
 1. **Quote.** Leader: "500 cotton kurtas, delivery in 20 days" → Price agent creates `o_…` (status `draft`) and replies to the leader:
-   "Fair price ₹300 per kurta: material ₹160 + labour 1.5 h × ₹60 = ₹90 + overheads ₹15 + group margin ₹35. Minimum (no margin) ₹265. Quote for 500: ₹1,50,000. A guess of ₹210 would lose ₹45,000." Buttons: Approve / Change. Ledger: `quote_proposed`.
+   "Fair price ₹300 per piece: material ₹160 + labour 1.5 h × ₹60 = ₹90 + overheads ₹15 + group margin ₹35. Minimum (no margin) ₹265. Quote for 500: ₹1,50,000. A guess of ₹210 would lose ₹45,000." Buttons: Approve / Change. Ledger: `quote_proposed`.
 2. **Approve quote** → ledger `quote_approved` → Split agent proposes the allocation to the leader (one line per member plus the reason "split by daily capacity over 12 working days"). Buttons: Approve / Change. Ledger: `split_proposed`.
 3. **Approve split** → each member gets `speak=true`: "Lakshmi, 40 kurtas for you. Please deliver by the 15th." Ledger: `split_approved`, plus one `assigned` row per member.
 4. **Progress.** Members report pieces → `progress` row plus ledger `units_produced`. Track compares the cumulative count with the expected count. If a member is behind (see thresholds) or says "delayed", Track finds members with spare capacity and sends the leader: "Rekha is behind: 5 of 20 expected. Move 15 kurtas to Kavya (spare 24)?" Buttons: Accept / Reject.

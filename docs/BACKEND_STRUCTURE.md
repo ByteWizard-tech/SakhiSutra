@@ -78,7 +78,8 @@ create table orders (
   quoted_price_per_piece int not null,
   status text not null check (status in
     ('draft','quote_approved','split_approved','in_production','delivered','paid')),
-  delivered_at date);                                -- on-time record hook
+  delivered_at date,                                 -- on-time record hook
+  awaiting text);                                    -- 'price' / 'split' after a Change tap
 
 create table assignments (
   assignment_id text primary key, order_id text not null references orders,

@@ -36,7 +36,8 @@ create table orders (
   quoted_price_per_piece int not null,
   status text not null check (status in
     ('draft', 'quote_approved', 'split_approved', 'in_production', 'delivered', 'paid')),
-  delivered_at date                          -- on-time delivery record
+  delivered_at date,                         -- on-time delivery record
+  awaiting text check (awaiting in ('price', 'split'))  -- leader reply expected after a Change tap
 );
 
 create table assignments (
