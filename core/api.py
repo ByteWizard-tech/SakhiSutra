@@ -56,6 +56,6 @@ def flags(order_id: str, store: Store = Depends(get_store)):
 
 @app.get("/api/groups/{group_id}/ledger")
 def ledger(group_id: str, store: Store = Depends(get_store)):
-    ok, bad = verify_chain(store.ledger)  # chain spans all groups; verify whole chain, then filter
-    return {"rows": [r for r in store.ledger if r["group_id"] == group_id],
+    ok, bad = verify_chain(rows := store.ledger_rows())  # chain spans all groups; verify whole chain, then filter
+    return {"rows": [r for r in rows if r["group_id"] == group_id],
             "chain_verified": ok, "first_bad_seq": bad}

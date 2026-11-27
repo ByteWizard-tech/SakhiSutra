@@ -33,7 +33,7 @@ class Ctx:
         return msg(self.mid, text, speak, buttons)
 
     def log(self, event_type, entity_id, payload, member_id=None) -> dict:
-        return ledger.append(self.store.ledger, ts=self.ev.ts.isoformat(), group_id=self.ev.group_id,
+        return ledger.record(self.store, ts=self.ev.ts.isoformat(), group_id=self.ev.group_id,
                              event_type=event_type, entity_id=entity_id, payload=payload, member_id=member_id)
 
     def members(self) -> list[dict]:

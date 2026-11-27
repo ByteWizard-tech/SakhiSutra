@@ -26,7 +26,7 @@ create table orders (
   buyer text,                                -- NOT DECIDED whether stored
   product text not null,
   quantity int not null check (quantity > 0),
-  created_at timestamptz not null,
+  created_at text not null,                  -- ISO with offset; text so the date is not shifted to UTC
   deadline date not null,
   material_per_piece int not null,
   labour_hours_per_piece numeric(4, 2) not null,
@@ -80,9 +80,21 @@ create table reallocations (
   status text not null check (status in ('proposed', 'accepted', 'rejected'))
 );
 
+create table counters (
+  name text primary key,
+  value bigint not null
+);
+
+-- Atomic id counter used by SupabaseStore.next_id (called via RPC).
+create function next_id(counter text) returns bigint language sql as $$
+  insert into counters (name, value) values (counter, 1)
+  on conflict (name) do update set value = counters.value + 1
+  returning value;
+$$;
+
 create table ledger (
   seq bigint primary key,
-  ts timestamptz not null,
+  ts text not null,                          -- text: hashed exactly as written
   group_id text not null,
   event_type text not null,
   entity_id text not null,

@@ -28,7 +28,7 @@ def handle(ctx, action="account_query", target=None, fields=None):
     if not order:
         return [ctx.reply(f"{ctx.member['name']}, you have no tasks yet.", speak=True)]
     # privacy: only this member's rows are read below
-    paid_rows = [r for r in store.ledger if r["event_type"] == "payout_paid" and r["member_id"] == mid
+    paid_rows = [r for r in store.ledger_rows() if r["event_type"] == "payout_paid" and r["member_id"] == mid
                  and r["entity_id"] == a["assignment_id"]]
     submitted = reported(store, order["order_id"], mid)
     if paid_rows:
@@ -39,7 +39,7 @@ def handle(ctx, action="account_query", target=None, fields=None):
         text = member_reply(ctx.member["name"], order["product"], submitted, 0, pay.labour_per_piece(order), None)
     out = [ctx.reply(text, speak=True)]
     if ctx.is_leader:
-        paid = sum(r["payload"]["amount"] for r in store.ledger
+        paid = sum(r["payload"]["amount"] for r in store.ledger_rows()
                    if r["event_type"] == "payout_paid" and r["entity_id"].startswith(f"a_{order['order_id']}_"))
         done = sum(p["pieces"] for p in store.find("progress", order_id=order["order_id"]))
         out.append(ctx.reply(f"Group view, {order['order_id']}: {done} of {order['quantity']} {order['product']} done,"

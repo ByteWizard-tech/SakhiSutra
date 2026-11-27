@@ -96,7 +96,8 @@ def handle_event(event: InboundEvent, store: Store | None = None) -> list[Outbou
         store = store or default_store()
         try:
             _orchestrator = _orchestrator or make_orchestrator()
-            return _orchestrator.handle(event, store)
+            with store.transaction():  # SQLite: a failed event leaves no partial rows
+                return _orchestrator.handle(event, store)
         except Exception as exc:
             log.exception("handle_event failed: member=%s group=%s kind=%s button=%s ts=%s",
                           event.member_id, event.group_id, event.kind, event.button_value, event.ts.isoformat())
