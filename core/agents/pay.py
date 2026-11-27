@@ -24,8 +24,9 @@ def shares(accepted_by_member: dict[str, int], rate: int, overrides: dict[str, i
 # ---------- workflow ----------
 
 def handle(ctx, action, target=None, fields=None):
-    """approve_payout / change_payout / reply (target=order)."""
-    return {"approve_payout": _approve, "change_payout": _change, "reply": _override}[action](ctx, target)
+    """approve_payout / change_payout / query_payout / reply (target=order)."""
+    return {"approve_payout": _approve, "change_payout": _change, "query_payout": _query,
+            "reply": _override}[action](ctx, target)
 
 
 def accepted_map(store, order):
@@ -64,9 +65,32 @@ def propose(ctx, order):
                       + (" (set by leader)" if mid in (order.get("payout_overrides") or {}) else "")
                       for mid, v in sh.items())
     oid = order["order_id"]
-    return [msg(ctx.leader_id(), f"All {order['quantity']} {order['product']} delivered. Proposed payout: accepted pieces"
-                f" × {fmt_inr(rate)} labour each. Total {fmt_inr(total)}.\n{lines}",
-                buttons=[("Approve", f"approve_payout:{oid}"), ("Change", f"change_payout:{oid}")])]
+    if order.get("payout_paused"):
+        order["payout_paused"] = False  # a new proposal answers the query
+        ctx.store.put("orders", order)
+    rule = "Needs the leader's approval." if config.APPROVAL_RULE == "leader" else (
+        f"Needs approval from the leader and more than half of the group ({needed(len(names))} of {len(names)}).")
+    out = [msg(ctx.leader_id(), f"All {order['quantity']} {order['product']} delivered. Proposed payout: accepted pieces"
+               f" × {fmt_inr(rate)} labour each. Total {fmt_inr(total)}. {rule}\n{lines}",
+               buttons=[("Approve", f"approve_payout:{oid}"), ("Change", f"change_payout:{oid}")])]
+    if config.APPROVAL_RULE == "majority":  # each member sees only her own line
+        out += [msg(mid, f"{names[mid]}, your share is {fmt_inr(v)} ({acc[mid]} × {fmt_inr(rate)}). "
+                    "Do you approve the group payout?", speak=True,
+                    buttons=[("Approve", f"approve_payout:{oid}"), ("Query", f"query_payout:{oid}")])
+                for mid, v in sh.items() if mid != ctx.leader_id()]
+    return out
+
+
+def _votes(ctx, order) -> set[str]:
+    """Members who approved since the latest payout proposal."""
+    rows = [r for r in ctx.store.ledger_rows() if r["entity_id"] == order["order_id"]]
+    last = max((r["seq"] for r in rows if r["event_type"] == "payout_proposed"), default=0)
+    return {r["member_id"] for r in rows if r["event_type"] == "payout_vote" and r["seq"] > last}
+
+
+def needed(group_size: int) -> int:
+    """More than half of the group's members."""
+    return group_size // 2 + 1
 
 
 def _approve(ctx, order):
@@ -75,15 +99,39 @@ def _approve(ctx, order):
         return [ctx.reply("Already approved.")]
     if order["status"] != "delivered":
         return [ctx.reply("The order is not delivered yet.")]
-    if config.APPROVAL_RULE != "leader":
-        raise NotImplementedError("only APPROVAL_RULE=leader is built")  # majority: NOT DECIDED
+    rule = config.APPROVAL_RULE
+    if rule not in ("leader", "majority"):
+        raise ValueError(f"unknown APPROVAL_RULE={rule!r}")
+    if rule == "leader" and not ctx.is_leader:
+        return [ctx.reply("Only the leader can do this.")]
     if n := len(store.find("quality_flags", order_id=order["order_id"], status="open")):
         return [ctx.reply(f"Resolve {n} open quality flags first.")]
+    votes = _votes(ctx, order)
+    if ctx.mid in votes:
+        return [ctx.reply("You have already approved this payout.")]
+    ctx.log("payout_vote", order["order_id"], {"vote": "approve", "rule": rule}, ctx.mid)
+    votes.add(ctx.mid)
+    if ctx.is_leader and order.get("payout_paused"):
+        order["payout_paused"] = False
+        store.put("orders", order)
+    group = len(ctx.members())
+    if rule == "majority":
+        if order.get("payout_paused"):
+            return [ctx.reply("Thank you, your approval is noted. The payout is paused until the leader "
+                              "reviews a question.")]
+        if not (ctx.leader_id() in votes and len(votes) >= needed(group)):
+            leader_note = "" if ctx.leader_id() in votes else ", including the leader"
+            return [ctx.reply(f"Thank you. {len(votes)} of {group} have approved; {needed(group)} needed{leader_note}.")]
+    return _pay(ctx, order, sorted(votes), rule)
+
+
+def _pay(ctx, order, voters, rule):
+    store = ctx.store
     rate = labour_per_piece(order)
     acc = accepted_map(store, order)
     sh = shares(acc, rate, order.get("payout_overrides"))
     total = sum(sh.values())
-    ctx.log("payout_approved", order["order_id"], {"shares": sh, "total": total, "rule": config.APPROVAL_RULE}, ctx.mid)
+    ctx.log("payout_approved", order["order_id"], {"shares": sh, "total": total, "rule": rule, "approved_by": voters}, ctx.mid)
     out = []
     for m_id, amount in sh.items():  # the only place payout_paid is written
         ctx.log("payout_paid", f"a_{order['order_id']}_{m_id}", {"amount": amount, "accepted": acc[m_id], "rate": rate}, m_id)
@@ -95,12 +143,25 @@ def _approve(ctx, order):
     ctx.log("group_fund", order["order_id"], {"amount": fund, "margin_per_piece": order["margin_per_piece"], "pieces": pieces})
     ctx.log("overhead_reserved", order["order_id"],
             {"amount": reserve, "overhead_per_piece": order["overhead_per_piece"], "pieces": pieces})
-    order.update(status="paid", awaiting=None, awaiting_since=None)
+    order.update(status="paid", awaiting=None, awaiting_since=None, payout_paused=False)
     store.put("orders", order)
-    out.append(ctx.reply(f"Payout approved: {fmt_inr(total)} to {len(sh)} members. Group fund {fmt_inr(fund)}"
-                         f" ({pieces} × {fmt_inr(order['margin_per_piece'])} margin); overhead reserved {fmt_inr(reserve)}"
-                         f" ({pieces} × {fmt_inr(order['overhead_per_piece'])})."))
+    out.append(msg(ctx.leader_id(), f"Payout approved by {len(voters)} members: {fmt_inr(total)} to {len(sh)} members."
+                   f" Group fund {fmt_inr(fund)} ({pieces} × {fmt_inr(order['margin_per_piece'])} margin);"
+                   f" overhead reserved {fmt_inr(reserve)} ({pieces} × {fmt_inr(order['overhead_per_piece'])})."))
     return out
+
+
+def _query(ctx, order):
+    if order["status"] != "delivered":
+        return [ctx.reply("There is no payout waiting for approval.")]
+    order["payout_paused"] = True
+    ctx.store.put("orders", order)
+    ctx.log("payout_query", order["order_id"], {"note": "member asked a question"}, ctx.mid)
+    oid = order["order_id"]
+    return [ctx.reply("Your leader has been told. The payout is paused until she reviews it.", speak=True),
+            msg(ctx.leader_id(), f"{ctx.member['name']} has a question about the payout for {oid}. It is paused."
+                f" Talk to her, then tap Approve to resume or Change to adjust.",
+                buttons=[("Approve", f"approve_payout:{oid}"), ("Change", f"change_payout:{oid}")])]
 
 
 def fund_totals(ledger_rows, order_id) -> dict:

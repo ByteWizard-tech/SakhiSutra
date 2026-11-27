@@ -11,7 +11,7 @@ from pydantic import AwareDatetime, BaseModel
 BUTTON_ACTIONS = {
     "approve_quote", "change_quote", "approve_split", "change_split",
     "accept_reallocation", "reject_reallocation", "accept_flag", "reject_flag",
-    "approve_photo", "approve_payout", "change_payout",
+    "approve_photo", "approve_payout", "change_payout", "query_payout",
 }
 
 

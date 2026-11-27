@@ -1,4 +1,4 @@
-from tests.helpers import CAP, ev, say, tap
+from tests.helpers import CAP, ev, group_approves, say, tap
 from core.orchestrator import handle_event
 from core.store import MemoryStore
 
@@ -10,7 +10,7 @@ def _order_and_pay(s, oid, text, day0):
     for mid in CAP:
         a = s.get("assignments", f"a_{oid}_{mid}")
         say(s, mid, f"I finished {a['pieces']} pieces", day=day0 + 2)
-    tap(s, f"approve_payout:{oid}", day=day0 + 3)
+    group_approves(s, oid, day0 + 3)
 
 
 def test_all_time_total_across_orders():

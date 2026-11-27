@@ -44,7 +44,8 @@ create table if not exists orders (
   delivered_at text,
   awaiting text check (awaiting in ('price', 'split', 'payout')),
   awaiting_since text,
-  payout_overrides JSON
+  payout_overrides JSON,
+  payout_paused BOOLEAN not null default 0
 );
 
 create table if not exists assignments (

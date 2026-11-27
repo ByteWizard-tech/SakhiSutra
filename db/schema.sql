@@ -41,7 +41,8 @@ create table orders (
   delivered_at date,                         -- on-time delivery record
   awaiting text check (awaiting in ('price', 'split', 'payout')),  -- leader reply expected after a Change tap
   awaiting_since text,                       -- ISO ts of the Change tap; expires after PENDING_REPLY_TIMEOUT_MIN
-  payout_overrides jsonb                     -- {member_id: amount} set by leader via change_payout
+  payout_overrides jsonb,                    -- {member_id: amount} set by leader via change_payout
+  payout_paused boolean not null default false  -- a member tapped Query; leader must resume
 );
 
 create table assignments (

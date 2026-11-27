@@ -1,6 +1,6 @@
 from core.ledger import verify_chain
 from core.orchestrator import handle_event
-from tests.helpers import CAP, NAME, approved_order, assigned, ev, say, tap
+from tests.helpers import CAP, NAME, approved_order, assigned, ev, group_approves, say, tap
 
 
 def _finish_everyone(s, day=14, skip=()):
@@ -60,7 +60,7 @@ def test_full_demo_arc():
     proposal = next(m for m in out if "Proposed payout" in m.text)
     assert "Total ₹45,000" in proposal.text and "Lakshmi: 40 × ₹90 = ₹3,600" in proposal.text
     assert not [r for r in s.ledger if r["event_type"] == "payout_paid"]  # nothing paid before approval
-    out = tap(s, "approve_payout:o_1", day=15)
+    out = group_approves(s)
     paid = [r for r in s.ledger if r["event_type"] == "payout_paid"]
     assert sum(r["payload"]["amount"] for r in paid) == 45000 == 500 * 90
     types = [r["event_type"] for r in s.ledger]
@@ -85,9 +85,16 @@ def test_payout_needs_delivery_and_leader():
     [r] = tap(s, "approve_payout:o_1")
     assert r.text == "The order is not delivered yet."
     _finish_everyone(s)
-    [r] = tap(s, "approve_payout:o_1", member="m_lakshmi")
-    assert r.text == "Only the leader can do this."
-    assert not [x for x in s.ledger if x["event_type"] == "payout_paid"]
+    from core import config
+    config_rule, config.APPROVAL_RULE = config.APPROVAL_RULE, "leader"
+    try:
+        [r] = tap(s, "approve_payout:o_1", member="m_lakshmi")
+        assert r.text == "Only the leader can do this."
+        assert not [x for x in s.ledger if x["event_type"] == "payout_paid"]
+        out = tap(s, "approve_payout:o_1")  # leader rule still works: leader alone pays
+        assert len([x for x in s.ledger if x["event_type"] == "payout_paid"]) == 12
+    finally:
+        config.APPROVAL_RULE = config_rule
 
 
 def test_rejected_flag_reduces_pay():
@@ -96,7 +103,7 @@ def test_rejected_flag_reduces_pay():
     handle_event(ev("m_meena", "photo", photo="https://example.test/m.jpg", day=6), s)
     tap(s, "reject_flag:f_1", day=6)
     _finish_everyone(s)
-    tap(s, "approve_payout:o_1", day=15)
+    group_approves(s)
     meena = next(r for r in s.ledger if r["event_type"] == "payout_paid" and r["member_id"] == "m_meena")
     assert meena["payload"] == {"amount": 30 * 90, "accepted": 30, "rate": 90}
 
@@ -105,13 +112,15 @@ def test_change_payout_override():
     s = approved_order()
     _finish_everyone(s)
     tap(s, "change_payout:o_1", day=15)
-    [r] = say(s, "m_savitha", "Lakshmi 3500", day=15)
-    assert "₹3,500 (set by leader)" in r.text
-    tap(s, "approve_payout:o_1", day=15)
+    out = say(s, "m_savitha", "Lakshmi 3500", day=15)
+    assert "₹3,500 (set by leader)" in out[0].text
+    assert any(m.to_member_id == "m_lakshmi" and "your share is ₹3,500" in m.text for m in out)
+    group_approves(s)
     paid = [x for x in s.ledger if x["event_type"] == "payout_paid"]
     assert next(x for x in paid if x["member_id"] == "m_lakshmi")["payload"]["amount"] == 3500
     proposed = [x for x in s.ledger if x["event_type"] == "payout_approved"][-1]["payload"]
     assert sum(x["payload"]["amount"] for x in paid) == proposed["total"]
+    assert len(proposed["approved_by"]) == 8
 
 
 def test_account_before_payout_and_leader_view():

@@ -30,3 +30,13 @@ def approved_order():
 
 def assigned(s, mid):
     return s.get("assignments", f"a_o_1_{mid}")["pieces"]
+
+
+VOTERS = ["m_lakshmi", "m_meena", "m_roopa", "m_shanthi", "m_asha", "m_geetha", "m_pushpa"]
+
+
+def group_approves(s, oid="o_1", day=15):
+    """Majority rule: 7 members approve, then the leader; returns the leader's tap result (the payout)."""
+    for mid in VOTERS:
+        tap(s, f"approve_payout:{oid}", day, member=mid)
+    return tap(s, f"approve_payout:{oid}", day)

@@ -20,7 +20,8 @@ BUTTON_AGENTS = {"approve_quote": price, "change_quote": price,
                  "approve_split": split, "change_split": split,
                  "accept_reallocation": track, "reject_reallocation": track,
                  "accept_flag": check, "approve_photo": check, "reject_flag": check,
-                 "approve_payout": pay, "change_payout": pay}
+                 "approve_payout": pay, "change_payout": pay, "query_payout": pay}
+MEMBER_ACTIONS = {"approve_payout", "query_payout"}  # pay agent checks the approval rule
 REPLY_AGENTS = {"price": price, "split": split, "payout": pay}  # orders.awaiting -> agent
 ENTITY_TABLE = {"o": "orders", "r": "reallocations", "f": "quality_flags"}
 
@@ -117,7 +118,7 @@ def _route_button(ctx):
         action, eid = parse_button(ctx.ev.button_value or "")
     except ValueError:
         return [ctx.reply(HELP)]
-    if not ctx.is_leader:
+    if not ctx.is_leader and action not in MEMBER_ACTIONS:
         return [ctx.reply("Only the leader can do this.")]
     row = ctx.store.get(ENTITY_TABLE.get(eid.split("_")[0], "orders"), eid)
     order = row and (row if eid.startswith("o_") else ctx.store.get("orders", row["order_id"]))

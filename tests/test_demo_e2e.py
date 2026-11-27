@@ -21,3 +21,11 @@ def test_demo_file_plays_end_to_end():
     assert sum(paid) == 45000 and len(paid) == 12
     assert verify_chain(s.ledger) == (True, None)
     assert "chain verified" in text
+
+
+def test_demo_payout_has_majority_votes_first():
+    s = run(str(DEMO), io.StringIO())
+    types = [r["event_type"] for r in s.ledger]
+    votes = [r for r in s.ledger if r["event_type"] == "payout_vote"]
+    assert len(votes) >= 7 and "m_savitha" in {r["member_id"] for r in votes}
+    assert max(r["seq"] for r in votes) < types.index("payout_approved") + 1

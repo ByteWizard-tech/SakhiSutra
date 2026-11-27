@@ -1,7 +1,7 @@
 import pytest
 
 from core.agents.price import breakdown, rescale
-from tests.helpers import CAP, approved_order, say, tap
+from tests.helpers import CAP, approved_order, group_approves, say, tap
 from core.store import MemoryStore
 
 
@@ -30,6 +30,6 @@ def test_payout_uses_rescaled_labour():
     tap(s, "approve_split:o_1")
     for mid, c in CAP.items():
         say(s, mid, f"I finished {c * 10} kurtas", day=14)
-    tap(s, "approve_payout:o_1", day=15)
+    group_approves(s)
     paid = {r["member_id"]: r["payload"]["amount"] for r in s.ledger if r["event_type"] == "payout_paid"}
     assert paid["m_lakshmi"] == 40 * 76 and sum(paid.values()) == 500 * 76
