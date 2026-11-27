@@ -11,13 +11,17 @@ COMPLETED:
   (fallback approve_photo), auto-delivery, payout approval gate + change_payout, My account from ledger,
   core/api.py (4 GET endpoints). Full demo arc passes in tests: Rekha delay -> 11 moved to Kavya,
   Meena flag, ₹45,000 paid, Lakshmi ₹3,600. 51 tests pass.
+- 2026-11-27 Phase 4: demo/demo_order.json (32 events, drafted by A; Nithin to confirm), core/cli.py,
+  tests/test_demo_e2e.py. CLI plays quote -> approved payout, 70 ledger rows, chain verified. 52 tests pass.
+  README status line updated (shared file; tell Nithin).
 IN PROGRESS:
 - (none)
 NEXT:
 - 28 Nov kickoff: Nithin to confirm shared/contract.py, requirements.txt, .env.example (drafted by A), button actions, API paths
 - Checkpoint 1 (5 Dec): wire Nithin's bot to handle_event
 - Phase 3.6 SupabaseStore (needs SUPABASE_URL/KEY; run db/schema.sql + db/seed.sql there)
-- Phase 4 demo/demo_order.json + core/cli.py (tests/test_phase3.py::test_full_demo_arc is the script to copy)
+- Push core, open PR to main; merge at least every two days
+- Record backup demo video from CLI output (Phase 5)
 KNOWN BUGS / UNVERIFIED:
 - db/schema.sql and db/seed.sql not yet run against Postgres (no local psql); verify on Supabase in step 3.6
 - While an order awaits a leader Change reply, all leader text goes to that reply (no cancel yet)

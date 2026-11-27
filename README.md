@@ -5,7 +5,7 @@
 Tech4Bharat 2026 (GAVS) · Theme: Youth and Women · Problem statement 8.1
 Team: Nithin Eashwar and Omesh Sengar, RV College of Engineering, Bengaluru
 
-> Status: idea stage. This repository holds our research and system design. Prototype development begins after shortlisting (23 Nov – 15 Dec 2026).
+> Status: prototype in progress. Core (agents, pricing and payout maths, hash-chained ledger) runs end to end offline: `python -m core.cli demo/demo_order.json`. Telegram and voice (Channel) are in progress. All pricing figures are illustrative sample costs.
 
 ---
 
