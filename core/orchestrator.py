@@ -2,6 +2,9 @@
 
 Routing table: docs/AGENTS_ARCHITECTURE.md.
 """
+from typing import Protocol
+
+from core import config
 from core.agents import account, check, pay, price, split, track
 from core.agents.common import Ctx, msg
 from core.intents import parse_intent
@@ -29,21 +32,60 @@ def default_store() -> Store:
     return _default_store
 
 
+class Orchestrator(Protocol):
+    def handle(self, event: InboundEvent, store: Store) -> list[OutboundMessage]: ...
+
+
+class LocalOrchestrator:
+    """Plain Python routing. Intent understanding: Gemini when keyed, else offline rules."""
+
+    def understand(self, text: str) -> dict:
+        return parse_intent(text)
+
+    def handle(self, event: InboundEvent, store: Store) -> list[OutboundMessage]:
+        member = store.get("members", event.member_id)
+        if not member or member["group_id"] != event.group_id:
+            return [msg(event.member_id, "You are not registered in this group. Please ask your leader.")]
+        ctx = Ctx(store, event, member)
+        if event.kind == "button":
+            return _route_button(ctx)
+        if event.kind == "photo":
+            return check.handle(ctx, "photo")
+        if ctx.is_leader and (order := _awaiting(ctx)):
+            return REPLY_AGENTS[order["awaiting"]].handle(ctx, "reply", order)
+        parsed = self.understand(event.text)
+        agent = INTENT_AGENTS.get(parsed["intent"])
+        return agent.handle(ctx, parsed["intent"], None, parsed["fields"]) if agent else [ctx.reply(HELP)]
+
+
+class LyzrOrchestrator(LocalOrchestrator):
+    """Lyzr plug-in point: replaces only understand() (intent + fields). Routing targets and all
+    maths stay in the Python agents. Not implemented: no Lyzr call is made or faked."""
+
+    def __init__(self):
+        if not config.LYZR_API_KEY:
+            raise RuntimeError("ORCHESTRATOR=lyzr needs LYZR_API_KEY; set it or use ORCHESTRATOR=local")
+
+    def understand(self, text: str) -> dict:
+        raise NotImplementedError("Lyzr intent call not built yet; see docs/AGENTS_ARCHITECTURE.md")
+
+
+def make_orchestrator() -> Orchestrator:
+    kind = config.ORCHESTRATOR
+    if kind == "local":
+        return LocalOrchestrator()
+    if kind == "lyzr":
+        return LyzrOrchestrator()
+    raise ValueError(f"unknown ORCHESTRATOR={kind!r}; use local or lyzr")
+
+
+_orchestrator: Orchestrator | None = None
+
+
 def handle_event(event: InboundEvent, store: Store | None = None) -> list[OutboundMessage]:
-    store = store or default_store()
-    member = store.get("members", event.member_id)
-    if not member or member["group_id"] != event.group_id:
-        return [msg(event.member_id, "You are not registered in this group. Please ask your leader.")]
-    ctx = Ctx(store, event, member)
-    if event.kind == "button":
-        return _route_button(ctx)
-    if event.kind == "photo":
-        return check.handle(ctx, "photo")
-    if ctx.is_leader and (order := _awaiting(ctx)):
-        return REPLY_AGENTS[order["awaiting"]].handle(ctx, "reply", order)
-    parsed = parse_intent(event.text)
-    agent = INTENT_AGENTS.get(parsed["intent"])
-    return agent.handle(ctx, parsed["intent"], None, parsed["fields"]) if agent else [ctx.reply(HELP)]
+    global _orchestrator
+    _orchestrator = _orchestrator or make_orchestrator()
+    return _orchestrator.handle(event, store or default_store())
 
 
 def _awaiting(ctx):

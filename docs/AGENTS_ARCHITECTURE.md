@@ -37,3 +37,16 @@ workflow, exposed as `handle(ctx, action, target=None, fields=None) -> list[Outb
 
 The source of truth for the table is `INTENT_AGENTS`, `BUTTON_AGENTS` and `REPLY_AGENTS` in `core/orchestrator.py`.
 `tests/test_routing.py` checks that every button action in `shared/contract.py` routes to an agent.
+
+## Orchestrator implementations and where Lyzr plugs in
+
+`core/orchestrator.py` defines an `Orchestrator` protocol (`handle(event, store)`) and two implementations,
+selected by `ORCHESTRATOR=local|lyzr` (default `local`):
+
+- **`LocalOrchestrator`**: the routing above. `understand(text)` calls `core/intents.parse_intent` (Gemini or rules).
+- **`LyzrOrchestrator`**: subclasses `LocalOrchestrator` and overrides **only `understand(text)`**. That is the single
+  Lyzr plug-in point: a Lyzr agent would receive the English text and must return `{"intent", "fields"}` in the
+  same shape as `parse_intent`. Routing, button handling and every money or quantity calculation stay in the Python
+  agents, whichever orchestrator is chosen. Today it is a **stub**: construction raises `RuntimeError` without
+  `LYZR_API_KEY`, and `understand()` raises `NotImplementedError`. No Lyzr call is made or faked. `handle_event`
+  catches that error (item 3) and replies with the friendly error message.

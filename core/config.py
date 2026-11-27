@@ -24,3 +24,5 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
+ORCHESTRATOR = os.getenv("ORCHESTRATOR", "local")  # local | lyzr
+LYZR_API_KEY = os.getenv("LYZR_API_KEY", "")
