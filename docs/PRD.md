@@ -1,0 +1,89 @@
+# PRD — SakhiSutra Core (Person A)
+
+Source: `SAKHISUTRA_HANDOFF_PERSON_A.md` plus the kickoff interrogation on 27 Nov 2026. This file is the contract: "done" is defined here.
+
+## 1. What we are building
+
+Core is the decision-making half of SakhiSutra, a voice-first multi-agent co-manager for women's self-help groups (SHGs) that take bulk orders. It contains one orchestrator, five agents (Price, Split, Track, Check, Pay), a "My account" (Mera Hisaab) query, the money maths, the database schema and a hash-chained ledger.
+
+Core is plain Python 3.11 with no UI. It exposes exactly one function to Channel (Person B):
+
+```python
+handle_event(event: InboundEvent) -> list[OutboundMessage]
+```
+
+and a read-only FastAPI for the leader dashboard.
+
+## 2. Who it is for
+
+- **Leader**: coordinates one order across 10–15 members. Approves quotes, splits, reallocations, quality reviews and payouts. Sees the group view.
+- **Member**: works from home, often low-literacy, uses voice notes. Reports progress, sends photo samples, asks "how much have I earned?" and hears only her own record.
+- **Judges** (Tech4Bharat, GAVS 2026): judge technical merit and entrepreneurial potential.
+
+## 3. Locked decisions (kickoff, 27 Nov 2026)
+
+| Topic | Decision |
+|---|---|
+| LLM | **Gemini free tier** (text and vision), behind `core/llm.py` |
+| Orchestration | **Plain Python router**: one orchestrator plus five agent modules with explicit hand-offs. No runtime dependency on Lyzr. A Lyzr wrapper can be added later without touching agent maths. |
+| Payout approval | **Leader taps Approve**. The rule is in config (`APPROVAL_RULE=leader`) so it can become majority later. |
+| Money maths | Plain Python only, never the LLM. Integer rupees. |
+| Offline mode | With no `GEMINI_API_KEY`, the orchestrator uses a deterministic rule-based parser and template explanations. The CLI demo and all tests run this way. |
+| Storage | A `Store` interface with `MemoryStore` (tests and CLI default) and `SupabaseStore` (live). |
+
+## 4. In scope
+
+1. Orchestrator: intent parsing (LLM or rules), routing to agents, direct routing for `button` and `photo` events.
+2. Price agent: fair price breakdown, minimum viable price (= fair price without margin), quote total, reason, leader approval.
+3. Split agent: allocation by capacity × available days, exact sum to quantity, reason, leader override.
+4. Track agent: progress vs expected rate, behind flag, reallocation proposal, leader accept or reject.
+5. Check agent: Gemini vision comparison with the reference piece, producing a **flag plus reason, never a rejection**. Fallback: the leader approves manually.
+6. Pay agent: share = accepted pieces × labour rate. Approve/Change buttons. **Nothing is written as paid until approval.**
+7. My account: a member gets only her own record. The leader gets the group view.
+8. Ledger: append-only SHA-256 hash chain plus `verify_chain()`.
+9. Supabase schema plus a 12-member seed group.
+10. Read-only dashboard API.
+11. `python -m core.cli demo/demo_order.json` plays the full order offline.
+12. pytest suite for section 6.
+
+## 5. Out of scope (non-goals)
+
+- Telegram, Bhashini, translation, photo upload, dashboard UI (Person B).
+- Supplier-quote comparison.
+- Distributing margin or overhead to members (the demo pays labour only).
+- Majority or all-member voting.
+- Weak-network retries (Person B).
+- Business-model code. The only hook is keeping deadlines and delivery dates in the schema.
+- Calling the ledger a blockchain. Any paid API.
+
+## 6. Success criteria (must pass)
+
+- [ ] Tests reproduce ₹300 per piece, ₹45,000 uplift on 500 pieces vs a ₹210 guess, and ₹3,600 for Lakshmi.
+- [ ] Assignments sum exactly to the order quantity.
+- [ ] Payout shares sum to the amount distributed.
+- [ ] No `payout_paid` ledger row without a preceding `payout_approved`.
+- [ ] A member's account query never contains another member's data.
+- [ ] `verify_chain()` is false if any ledger row is edited.
+- [ ] `python -m core.cli demo/demo_order.json` runs from quote to approved payout with no network.
+- [ ] Every number sent to a person carries a plain-language reason.
+
+## 7. User stories
+
+- Leader sends "500 cotton kurtas, delivery in 20 days" and gets a fair price with its breakdown.
+- Leader approves the quote and split with one tap, and can change any allocation.
+- Member hears: "Lakshmi, 40 kurtas for you. Please deliver by the 15th."
+- Member reports "I finished 10 today" by voice.
+- Leader is warned when someone falls behind and offered a reallocation.
+- Member sends a photo; if it differs, the group reviews it. It is never auto-rejected.
+- Leader approves payouts; only then are they recorded as paid.
+- Member asks "how much did I earn?" and hears only her own amount.
+
+## 8. Placeholders (NOT DECIDED; config, clearly marked)
+
+Wage source · margin % · overhead estimation · Track thresholds · margin/overhead distribution · dashboard API paths (proposed in `BACKEND_STRUCTURE.md` §5, to agree with Nithin) · prototype submission format.
+
+All pricing figures are **illustrative sample costs, not real data**. The SHG field visit is **planned, not done**.
+
+## 9. Dates
+
+Week 1 (29 Nov – 4 Dec) · Checkpoint 1, 5 Dec · Week 2 (6–11 Dec) · Checkpoint 2, 12 Dec · Submit 15 Dec afternoon · Finale 27 Dec.

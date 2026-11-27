@@ -1,0 +1,10 @@
+COMPLETED:
+- 2026-11-27 Doc-first setup: docs/ (6 canonical docs), CLAUDE.md, AGENTS.md, lessons.md, progress.txt on branch core
+- Decisions locked: Gemini, plain Python router (no Lyzr runtime dep), leader approves payout
+IN PROGRESS:
+- (none)
+NEXT:
+- 28 Nov kickoff with Nithin: agree shared/contract.py, button actions, API paths (IMPLEMENTATION_PLAN Phase 0)
+- Phase 1.1: uv venv (Python 3.11 not installed yet: `uv python install 3.11`), requirements.txt, .env.example, .gitignore
+KNOWN BUGS:
+- (none)

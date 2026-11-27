@@ -1,0 +1,61 @@
+# TECH_STACK — locked versions (Core)
+
+Versions checked against PyPI on 27 Nov 2026. Do not add a package not listed here without updating this file first.
+
+## Runtime
+
+| Item | Version | Why |
+|---|---|---|
+| Python | **3.11.x** (managed by `uv`; the machine default is 3.14, so don't use that) | Agreed team version |
+| uv | installed at `~/.local/bin/uv` | venv plus installs: `uv venv --python 3.11` |
+
+## Python packages (`requirements.txt`, shared with Person B)
+
+| Package | Pin | Used for |
+|---|---|---|
+| fastapi | 0.165.0 | `core/api.py` read-only dashboard API |
+| uvicorn | 0.54.0 | serving the API |
+| pydantic | 2.14.4 | contract models in `shared/contract.py` |
+| supabase | 2.34.1 | `SupabaseStore` (live Postgres plus storage) |
+| google-genai | 3.6.1 | Gemini text (intent and explanations) plus vision (Check agent) |
+| python-dotenv | 1.2.4 | load `.env` |
+| pytest | 9.2.0 | tests |
+| httpx | 0.29.0 | FastAPI TestClient; downloading photo bytes for Check |
+
+Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dumps(sort_keys=True, separators=(",",":"), ensure_ascii=False)`), dates (`datetime`, `zoneinfo` Asia/Kolkata), CLI (`argparse`).
+
+**Not used:** SQLAlchemy. Core talks to Supabase through `supabase-py` inside `SupabaseStore` only, and agents never touch the DB client. (The generic skill template mentions SQLAlchemy; that is overridden here.) No frontend stack lives in Core.
+
+## External services (all free)
+
+| Service | Use | Env var |
+|---|---|---|
+| Gemini API free tier | model `gemini-2.5-flash` (text and vision). The model name is a config value: `GEMINI_MODEL`. | `GEMINI_API_KEY` |
+| Supabase free tier | Postgres plus storage | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
+| Lyzr | not a runtime dependency (see PRD §3) | `LYZR_API_KEY` (reserved) |
+
+## Config (`core/config.py`, env with defaults)
+
+| Key | Default | Status |
+|---|---|---|
+| `MATERIAL_PER_PIECE` | 160 | illustrative |
+| `LABOUR_HOURS_PER_PIECE` | 1.5 | illustrative |
+| `HOURLY_WAGE` | 60 | **PLACEHOLDER**: wage source not decided |
+| `OVERHEAD_PER_PIECE` | 15 | **PLACEHOLDER**: estimation method not decided |
+| `MARGIN_PER_PIECE` | 35 | **PLACEHOLDER**: margin % not decided |
+| `GUESS_PRICE_PER_PIECE` | 210 | illustrative comparison |
+| `QC_BUFFER_DAYS` | 8 | **PLACEHOLDER**: member due date = order deadline − buffer |
+| `TRACK_BEHIND_RATIO` | 0.7 | **PLACEHOLDER**: behind if cumulative < 70% of expected |
+| `APPROVAL_RULE` | `leader` | decided for the demo |
+| `STORE` | `memory` | `memory` or `supabase` |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | swappable |
+
+## Commands
+
+```bash
+uv venv --python 3.11 && source .venv/bin/activate
+uv pip install -r requirements.txt
+pytest -q
+python -m core.cli demo/demo_order.json
+uvicorn core.api:app --reload
+```
