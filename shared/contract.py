@@ -21,7 +21,7 @@ class InboundEvent(BaseModel):
     kind: Literal["text", "voice", "photo", "button"]
     text: str = ""
     original_text: str = ""
-    lang: str = "kn"
+    lang: str  # required: Channel must say which language (e.g. "kn", "hi"); no silent default
     photo_url: str | None = None
     button_value: str | None = None
     ts: AwareDatetime

@@ -7,7 +7,7 @@ TS = "2026-12-03T10:12:00+05:30"
 
 
 def ev(member, kind="voice", text="", button=None):
-    return InboundEvent(member_id=member, group_id="g_sakhi_01", kind=kind, text=text,
+    return InboundEvent(member_id=member, group_id="g_sakhi_01", kind=kind, text=text, lang="kn",
                         button_value=button, ts=TS)
 
 
