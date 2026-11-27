@@ -63,7 +63,8 @@ create table if not exists progress (
   member_id text not null references members,
   pieces integer not null check (pieces >= 0),
   ts text not null,
-  source text not null check (source in ('text', 'voice', 'photo'))
+  source text not null check (source in ('text', 'voice', 'photo')),
+  note text
 );
 
 create table if not exists quality_flags (

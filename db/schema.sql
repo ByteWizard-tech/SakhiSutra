@@ -60,7 +60,8 @@ create table progress (
   member_id text not null references members,
   pieces int not null check (pieces >= 0),
   ts timestamptz not null,
-  source text not null check (source in ('text', 'voice', 'photo'))
+  source text not null check (source in ('text', 'voice', 'photo')),
+  note text                                  -- delay note when pieces = 0
 );
 
 create table quality_flags (

@@ -45,6 +45,9 @@ def _progress(ctx, _, f):
     if not order:
         return [ctx.reply("You have no open task right now.")]
     done = reported(ctx.store, order["order_id"], ctx.mid)
+    if "pieces" not in f:
+        return _delay_note(ctx, order, a, done, f) if f.get("delayed") else [
+            ctx.reply("How many pieces have you finished?", speak=True)]
     add = min(f.get("pieces", 0), max(a["pieces"] - done, 0))
     if add:
         ctx.store.put("progress", {"progress_id": f"p_{ctx.store.next_id('p')}", "order_id": order["order_id"], "member_id": ctx.mid,
@@ -59,6 +62,20 @@ def _progress(ctx, _, f):
     out = [ctx.reply(f"Noted{clamped}. You have done {done} of {a['pieces']} {order['product']}.", speak=True)]
     out += check_member(ctx, order, ctx.member, a, done, f.get("delayed", False))
     return out + pay.maybe_deliver(ctx, order)
+
+
+def _delay_note(ctx, order, a, done, f):
+    """A delay with no number: note it, tell the leader, counts unchanged."""
+    note = (ctx.ev.text or "delayed").strip()[:200]
+    ctx.store.put("progress", {"progress_id": f"p_{ctx.store.next_id('p')}", "order_id": order["order_id"],
+                               "member_id": ctx.mid, "pieces": 0, "ts": ctx.ev.ts.isoformat(),
+                               "source": ctx.ev.kind if ctx.ev.kind in ("text", "voice") else "text",
+                               "note": note})
+    ctx.log("delay_reported", a["assignment_id"], {"note": note, "done": done}, ctx.mid)
+    out = [ctx.reply("Noted. I have told your leader about the delay.", speak=True),
+           msg(ctx.leader_id(), f"{ctx.member['name']} reported a delay: \"{note}\". "
+                                f"Pieces unchanged: {done} of {a['pieces']} done.")]
+    return out + check_member(ctx, order, ctx.member, a, done, True)
 
 
 def check_member(ctx, order, member, a, done, delayed, on: date | None = None):
