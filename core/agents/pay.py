@@ -90,9 +90,25 @@ def _approve(ctx, order):
         m = store.get("members", m_id)
         out.append(msg(m_id, f"{m['name']}, your payment of {fmt_inr(amount)} is approved"
                        f" ({acc[m_id]} {order['product']} × {fmt_inr(rate)}).", speak=True))
+    pieces = sum(acc.values())
+    fund, reserve = order["margin_per_piece"] * pieces, order["overhead_per_piece"] * pieces
+    ctx.log("group_fund", order["order_id"], {"amount": fund, "margin_per_piece": order["margin_per_piece"], "pieces": pieces})
+    ctx.log("overhead_reserved", order["order_id"],
+            {"amount": reserve, "overhead_per_piece": order["overhead_per_piece"], "pieces": pieces})
     order.update(status="paid", awaiting=None, awaiting_since=None)
     store.put("orders", order)
-    out.append(ctx.reply(f"Payout approved: {fmt_inr(total)} to {len(sh)} members."))
+    out.append(ctx.reply(f"Payout approved: {fmt_inr(total)} to {len(sh)} members. Group fund {fmt_inr(fund)}"
+                         f" ({pieces} × {fmt_inr(order['margin_per_piece'])} margin); overhead reserved {fmt_inr(reserve)}"
+                         f" ({pieces} × {fmt_inr(order['overhead_per_piece'])})."))
+    return out
+
+
+def fund_totals(ledger_rows, order_id) -> dict:
+    """group_fund and overhead_reserved for one order, from the ledger (0 before payout)."""
+    out = {"group_fund": 0, "overhead_reserved": 0}
+    for r in ledger_rows:
+        if r["entity_id"] == order_id and r["event_type"] in out:
+            out[r["event_type"]] += r["payload"]["amount"]
     return out
 
 

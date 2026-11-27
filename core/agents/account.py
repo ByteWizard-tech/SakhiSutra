@@ -45,6 +45,8 @@ def handle(ctx, action="account_query", target=None, fields=None):
         paid = sum(r["payload"]["amount"] for r in store.ledger_rows()
                    if r["event_type"] == "payout_paid" and r["entity_id"].startswith(f"a_{order['order_id']}_"))
         done = sum(p["pieces"] for p in store.find("progress", order_id=order["order_id"]))
+        fund = pay.fund_totals(store.ledger_rows(), order["order_id"])
         out.append(ctx.reply(f"Group view, {order['order_id']}: {done} of {order['quantity']} {order['product']} done,"
-                             f" {fmt_inr(paid)} paid so far."))
+                             f" {fmt_inr(paid)} paid so far. Group fund {fmt_inr(fund['group_fund'])},"
+                             f" overhead reserved {fmt_inr(fund['overhead_reserved'])}."))
     return out

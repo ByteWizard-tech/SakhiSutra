@@ -26,8 +26,10 @@ def _order(store, order_id):
 
 @app.get("/api/groups/{group_id}/orders")
 def orders(group_id: str, store: Store = Depends(get_store)):
-    return [{k: o[k] for k in ("order_id", "product", "quantity", "deadline", "status",
-                               "quoted_price_per_piece", "delivered_at")}
+    rows = store.ledger_rows()
+    return [{**{k: o[k] for k in ("order_id", "product", "quantity", "deadline", "status",
+                                  "quoted_price_per_piece", "delivered_at")},
+             **pay.fund_totals(rows, o["order_id"])}
             for o in store.find("orders", group_id=group_id)]
 
 
