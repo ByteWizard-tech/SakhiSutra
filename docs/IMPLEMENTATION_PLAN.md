@@ -38,9 +38,14 @@ Each step ends with tests green and a commit on `core`. Merge to `main` at least
 - 4.3 An end-to-end test running the demo file and asserting the final state.
 - **Checkpoint 2 (12 Dec):** full order end to end.
 
-## Phase 5 — Polish (13 – 15 Dec)
+## Phase 5 — Polish (12 – 13 Dec)
 - 5.1 Update the README status line.
 - 5.2 Backup video support (CLI output is deterministic).
-- 5.3 Submit on 15 Dec, afternoon.
+- 5.3 Submit by 13 Dec 2026 (the real deadline, not 15 Dec); aim for the afternoon.
 
 Cut order: retries (B) → Hindi → Check vision (manual approve). Never cut: payout approval or My account.
+
+## Phase 6 — Review fixes (27 Nov 2026)
+Items 1–21 of the reviewer's fix list: persistence (SQLite default, Supabase), Telegram identity, robustness,
+parser + Gemini check, majority payout, agent modules, Lyzr-ready orchestrator, API auth, and smaller bugs.
+Status per item: `CORE_FIX_REPORT.md` (uncommitted) and `progress.txt`.

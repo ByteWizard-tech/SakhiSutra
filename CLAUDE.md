@@ -15,15 +15,15 @@ Python 3.11 via `uv` (machine default 3.14 is wrong). FastAPI, pydantic v2, supa
 ## Hard rules
 - All money and quantity maths in plain Python, integer ₹. The LLM only parses intent and writes explanation text.
 - Core never imports Telegram or Bhashini. Only `core/llm.py` imports google.genai, and only `core/store.py` imports supabase.
-- Everything runs offline: no `GEMINI_API_KEY` means rules parser plus templates; `STORE=memory` by default. Tests never hit the network.
+- Everything runs offline: no `GEMINI_API_KEY` means rules parser plus templates. Default `STORE=sqlite` (`data/`, gitignored); tests force `STORE=memory` and empty keys (`tests/conftest.py`) and never hit the network.
 - Undecided values go in `core/config.py` marked `# PLACEHOLDER: NOT DECIDED`. Never invent them as facts.
 - Quality is a flag, never a rejection. Only the group/leader rejects.
-- `payout_paid` is written only in the `approve_payout` handler.
+- `payout_paid` is written only by `core/agents/pay.py:_pay`, after the approval rule (default: leader + more than half of members) is met.
 - A member's account reply contains only her own data.
 - Ledger is append-only, SHA-256 hash-chained, "tamper-evident". Never call it a blockchain.
 - Every number sent to a person carries a plain-language reason (docs/FRONTEND_GUIDELINES.md).
 - Pricing figures are illustrative. The field visit is planned, not done. Never claim user results.
-- Keep the visible structure: one orchestrator + five agents (price, split, track, check, pay) + account.
+- Keep the visible structure: one orchestrator (routing only, <150 lines) + five agents (price, split, track, check, pay) + account; each agent exposes `handle()`. See docs/AGENTS_ARCHITECTURE.md.
 - Never commit `.env` or `.venv/`. Free APIs only.
 
 ## Commands

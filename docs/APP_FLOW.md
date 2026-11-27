@@ -7,8 +7,9 @@ Core has no pages. Its "routes" are **intents** and **button actions**. Every fl
 ```
 InboundEvent
  ├─ kind == "button" → parse button_value "<action>:<entity_id>" → action handler (no LLM)
- ├─ kind == "photo"  → Check agent
- └─ kind in (text, voice) → parse_intent(text) → {intent, fields}
+ ├─ kind == "photo"  → Check agent (leader + caption "reference" → sets the group's reference piece)
+ ├─ leader text while an order awaits a Change reply → see "Pending replies" below
+ └─ kind in (text, voice) → understand(text) → {intent, fields}   (LocalOrchestrator: Gemini or rules)
        ├─ new_order       → Price agent
        ├─ progress_update → Track agent
        ├─ account_query   → My account
@@ -17,7 +18,15 @@ InboundEvent
 
 - `parse_intent` uses Gemini when `GEMINI_API_KEY` is set. Otherwise it uses rules (regex on numbers and keywords). Both return the same dict shape.
 - Unknown `member_id` → reply "You are not registered in this group. Please ask your leader." and write no ledger row.
-- A non-leader tapping a leader-only button → reply "Only the leader can do this." and change no state.
+- A non-leader tapping a leader-only button → reply "Only the leader can do this." and change no state. Members may tap `approve_payout` and `query_payout`.
+- Any exception inside an agent → the member gets "Sorry, something went wrong. The leader has been told.", the leader gets a short error notice, the error is logged, and (on SQLite) the event's writes are rolled back. `handle_event` never raises.
+- One event at a time per process (lock); IDs come from store counters.
+
+**Pending replies (after a Change tap).** The leader's next text is the reply, except:
+cancel words (`cancel`, `ರದ್ದು`, `रद्द`, in `text` or `original_text`) clear it; a message the offline rules
+clearly read as another intent (new order, progress, account) is handled as that intent and the change stays
+pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two orders waiting, Core asks
+"Which order?" and expects the reply to start with the order id (`o_2 280`).
 - Every handler is idempotent on `(button_value)`: a second tap on an already-approved item replies "Already approved."
 
 ## 2. Intent inventory
@@ -41,8 +50,9 @@ InboundEvent
 | `accept_flag` | f_ | leader | flag status → accepted (piece OK) |
 | `reject_flag` | f_ | leader | flag status → rejected_by_group; those pieces are not counted as accepted |
 | `approve_photo` | f_ | leader | manual fallback when vision is off; same effect as accept_flag |
-| `approve_payout` | o_ | leader (`APPROVAL_RULE`) | ledger `payout_paid` per member; notify each member of her own amount |
-| `change_payout` | o_ | leader | reply asking which member and amount; recompute and re-propose |
+| `approve_payout` | o_ | any member (majority) / leader (leader rule) | ledger `payout_vote`; when the leader **and** more than half of members have voted since the latest proposal → `payout_approved`, `payout_paid` per member, `group_fund`, `overhead_reserved`; each member hears her own amount. A leader vote also resumes a paused payout. |
+| `query_payout` | o_ | any member | pauses the payout; ledger `payout_query`; leader gets Approve (resume) / Change |
+| `change_payout` | o_ | leader | reply asking "<name> <amount>"; re-proposes, which resets the votes |
 
 ## 4. Order lifecycle (the demo arc)
 
@@ -53,8 +63,9 @@ InboundEvent
 4. **Progress.** Members report pieces → `progress` row plus ledger `units_produced`. Track compares the cumulative count with the expected count. If a member is behind (see thresholds) or says "delayed", Track finds members with spare capacity and sends the leader: "Rekha is behind: 5 of 20 expected. Move 15 kurtas to Kavya (spare 24)?" Buttons: Accept / Reject.
 5. **Quality.** A member sends a photo → Check compares it with the reference. If it matches, the reply is "Looks good, matches the reference." If it differs, a `quality_flags` row is created, and the leader gets the reason with Accept / Reject buttons. A flag is never an automatic rejection.
 6. **Delivery.** Automatic once every assigned piece is reported **and** no quality flag is open (resolving the last flag can trigger it). Accepted = min(assigned, reported) − pieces under `rejected_by_group` flags. Ledger `units_accepted`, `delivered` with the date (keeps the on-time record).
-7. **Pay.** Pay agent: share = accepted pieces × ₹90. The leader gets the list plus the total and the reason. Buttons: Approve / Change. Ledger `payout_proposed`. **Only `approve_payout` writes `payout_paid`.** Each member then hears only her own amount.
-8. **My account.** Lakshmi: "How much did I earn?" → "You submitted 40 kurtas, 40 accepted. You earned ₹3,600 (40 × ₹90 labour), approved on 22 Dec." Only her rows are queried.
+7. **Pay.** Pay agent: share = accepted pieces × labour per piece (₹90). The leader gets the full list, the total and the rule ("7 of 12"), with Approve / Change. Each other member gets **only her own line** ("Lakshmi, your share is ₹3,600 (40 × ₹90). Do you approve the group payout?") with Approve / Query. Ledger `payout_proposed`, then one `payout_vote` per approval. In the demo 7 members approve, then the leader: `payout_approved`, 12 × `payout_paid`, `group_fund` ₹17,500, `overhead_reserved` ₹7,500.
+8. **My account.** Lakshmi: "How much did I earn?" → "Lakshmi, you submitted 40 cotton kurtas, 40 accepted. You earned ₹3,600 (40 × ₹90 labour), approved on 15 Dec. All orders so far: ₹3,600 from 1 order." Only her rows are read. The leader also gets the group view (pieces done, paid, group fund, overhead reserved).
+9. **Daily check.** `run_daily_check(group_id, as_of)` (or `python -m core.daily_check`) runs Track for every assigned member, so a member who never reports is still flagged to the leader.
 
 ## 5. Error and edge behaviour
 
@@ -63,7 +74,59 @@ InboundEvent
 | Quantity or deadline missing from the order text | Ask "How many pieces, and in how many days?" with no order created |
 | Total capacity cannot meet the deadline | Split still allocates, but the reason warns: "Group capacity is 540 in 12 days; tight." If capacity < quantity: "Not enough capacity: short by N pieces. Consider a longer deadline." |
 | Progress report exceeds assigned pieces | Clamp to assigned, then reply with the clamped number |
+| Delay with no number ("I am delayed") | `progress` row with pieces 0 and the note; ledger `delay_reported`; leader told; counts unchanged; Track may propose a reallocation |
+| Leader changes the quote | Labour and margin rescale in proportion (`price.rescale`); material and overhead fixed; a price that does not cover material + overhead is refused |
 | Gemini error or timeout | Fall back to the rules parser and templates; never fail the event |
 | Vision error, offline, or no reference photo | Create a flag with reason "Automatic check unavailable; leader please review" and an `approve_photo` button |
 | Payout approval with open flags | Reply "Resolve N open quality flags first." |
 | `verify_chain()` false | API reports `chain_verified=false` plus the first bad seq |
+
+## For Nithin (Channel integration)
+
+**Import.** `from core import handle_event, register_member, member_for_telegram, run_daily_check`.
+Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Bhashini.
+
+**Every message.** Build an `InboundEvent` and call `handle_event(event)`. It returns `list[OutboundMessage]`,
+**never raises**, and is safe to call from several threads (one event at a time). Send each message to
+`to_member_id`; translate `text`; if `speak` is true also send a voice note; render `buttons` as inline
+buttons whose callback data is `value`.
+
+**Required `InboundEvent` fields.**
+
+| Field | Required | Notes |
+|---|---|---|
+| `member_id` | yes | from `member_for_telegram(tg_user_id)` |
+| `group_id` | yes | same call |
+| `kind` | yes | `text` \| `voice` \| `photo` \| `button` |
+| `lang` | **yes (changed 27 Nov)** | no default any more; missing → `ValidationError` |
+| `ts` | yes | ISO 8601 **with offset**; naive → `ValidationError` |
+| `text` | no (default "") | English; for a photo, put the caption here (`reference` sets the reference piece) |
+| `original_text` | no (default "") | member's own language; also checked for cancel words |
+| `photo_url` | for photos | a URL Core can download (Supabase storage) |
+| `button_value` | for buttons | the button's `value` exactly |
+
+**Registration (`/join 1234`).** Call `register_member(telegram_user_id, "1234")`. Note: the second argument is
+the member's **join code**, not a member_id (a member_id would let anyone claim anyone). Codes:
+`python -m core.seed --codes`. On success `to_member_id` is the member; on failure (wrong code, code used by
+another phone, phone already linked to someone else) `to_member_id` is `"tg:<telegram_user_id>"`: reply to that
+chat. After that, `member_for_telegram(tg_user_id)` returns `(member_id, group_id)` or `None` (ask them to /join).
+
+**Button actions (12).** `approve_quote`, `change_quote`, `approve_split`, `change_split`, `accept_reallocation`,
+`reject_reallocation`, `accept_flag`, `reject_flag`, `approve_photo`, `approve_payout`, `change_payout`,
+`query_payout` (**new 27 Nov**). Value grammar `<action>:<entity_id>`; entity prefixes `o_`, `r_`, `f_`.
+
+**Daily check.** Call `run_daily_check("g_sakhi_01")` once a day (e.g. 09:00 IST) and send the messages it returns.
+
+**Dashboard API (leader only).** Every request needs `Authorization: Bearer $DASHBOARD_TOKEN`; otherwise 401.
+If `DASHBOARD_TOKEN` is unset the API refuses everyone. CORS origins: `DASHBOARD_ORIGINS` (comma-separated).
+There is no member endpoint: members hear their own record through the bot.
+
+| Method + path | Returns |
+|---|---|
+| `GET /api/groups/{group_id}/orders` | orders + `group_fund`, `overhead_reserved` |
+| `GET /api/orders/{order_id}/progress?as_of=YYYY-MM-DD` | per member: assigned, reported, accepted, due_date, as_of, expected, behind |
+| `GET /api/orders/{order_id}/flags` | quality flags |
+| `GET /api/groups/{group_id}/ledger` | `{rows, chain_verified, first_bad_seq}` |
+
+**Shared state.** Bot and API must use the same store: default `STORE=sqlite` with the same `SQLITE_PATH`
+(run `python -m core.db init` once), or `STORE=supabase`.

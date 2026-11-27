@@ -4,113 +4,62 @@ Flows are in `APP_FLOW.md`, versions in `TECH_STACK.md`.
 
 ## 1. Contract (`shared/contract.py`, pydantic v2) — change only with Nithin
 
-```python
-class InboundEvent(BaseModel):
-    member_id: str              # m_…
-    group_id: str               # g_…
-    kind: Literal["text", "voice", "photo", "button"]
-    text: str = ""              # English
-    original_text: str = ""
-    lang: str = "kn"
-    photo_url: str | None = None
-    button_value: str | None = None   # "<action>:<entity_id>"
-    ts: datetime                # tz-aware, e.g. 2026-12-03T10:12:00+05:30
+The file is the source of truth. Summary:
 
-class Button(BaseModel):
-    label: str
-    value: str
+- `InboundEvent`: `member_id`, `group_id`, `kind` (`text|voice|photo|button`), `lang` (**required since 27 Nov**),
+  `ts` (`AwareDatetime`: an offset is required), `text=""`, `original_text=""`, `photo_url=None`, `button_value=None`.
+- `OutboundMessage`: `to_member_id`, `text`, `speak=False`, `buttons: list[Button(label, value)] = []`.
+- `BUTTON_ACTIONS` (12, including `query_payout`, added 27 Nov) and `parse_button()`.
+- `CoreAPI` protocol: `handle_event(event)`, `register_member(telegram_user_id, join_code)`,
+  `member_for_telegram(telegram_user_id)`. Implemented in `core/` and re-exported from `core/__init__.py`
+  (together with `run_daily_check`). `handle_event` takes an optional `store` (tests use it).
 
-class OutboundMessage(BaseModel):
-    to_member_id: str
-    text: str                   # English
-    speak: bool = False
-    buttons: list[Button] = []
-
-def handle_event(event: InboundEvent) -> list[OutboundMessage]: ...
-```
-
-**ID prefixes:** `g_` group · `m_` member · `o_` order · `a_` assignment · `p_` progress · `f_` quality flag · `r_` reallocation proposal · ledger rows use an integer `seq`.
-
-**Button actions:** listed in `APP_FLOW.md` §3.
+**ID prefixes:** `g_` group · `m_` member · `o_` order · `a_` assignment (`a_<order>_<member>`) · `p_` progress ·
+`f_` quality flag · `r_` reallocation. Numbers come from `store.next_id(prefix)` (a counters table), not row counts.
+Ledger rows use an integer `seq` (1, 2, 3 … no gaps). Failed registrations reply to `tg:<telegram_user_id>`.
 
 ## 2. Code layout (Core)
 
 ```
 core/
-  orchestrator.py   handle_event(): dispatch only, no maths
-  intents.py        parse_intent(): Gemini or rules → {"intent", "fields"}
-  llm.py            Gemini wrapper: complete(prompt)->str, judge_photo(sample, reference)->(ok, reason). Returns None when offline.
-  config.py         all numbers in TECH_STACK.md §Config
-  store.py          Store protocol + MemoryStore + SupabaseStore
-  ledger.py         append(), verify_chain()
-  money.py          fmt_inr()
-  agents/price.py split.py track.py check.py pay.py account.py
-  api.py            FastAPI read-only
-  cli.py            replay demo json
+  __init__.py       public API for Channel
+  orchestrator.py   Orchestrator protocol, LocalOrchestrator, LyzrOrchestrator (stub), handle_event (lock, errors, transaction)
+  pending.py        leader replies after a Change tap (timeout, cancel, which-order)
+  intents.py        parse_intent(): Gemini or rules -> {"intent", "fields", "source"}; parse_rules(); words_to_numbers()
+  llm.py            Gemini wrapper (10 s timeout, failures logged): complete(), judge_photo()
+  llm_check.py      python -m core.llm_check: live intent check
+  identity.py       register_member(), member_for_telegram()
+  daily_check.py    run_daily_check(), python -m core.daily_check
+  config.py         every tunable number (PLACEHOLDER markers)
+  store.py          Store protocol + MemoryStore + SQLiteStore + SupabaseStore
+  db.py             python -m core.db init [--reset]
+  ledger.py         build(), append(), record(), verify_chain()
+  seed.py           demo group, join codes; python -m core.seed [--codes]
+  money.py          fmt_inr(), spoken_day(), short_date()
+  agents/common.py  Ctx and shared helpers
+  agents/price.py split.py track.py check.py pay.py account.py   each: maths + handle()
+  api.py            FastAPI, GET only, bearer token
+  cli.py            replay an events file (memory or --sqlite)
 ```
 
-Agents receive a `Store` and plain values and return `list[OutboundMessage]`. Only `store.py` imports `supabase`, only `llm.py` imports `google.genai`, and no module imports Telegram or Bhashini code.
+Only `store.py` imports `supabase`, only `llm.py` imports `google.genai`, and nothing imports Telegram or Bhashini.
+Agents and routing: `AGENTS_ARCHITECTURE.md`.
 
-## 3. Database (`db/schema.sql`, Postgres / Supabase)
+## 3. Database
 
-```sql
-create table groups (
-  group_id text primary key, name text not null,
-  leader_member_id text not null, lang text not null default 'kn',
-  reference_photo_url text);                         -- agreed reference piece
+Two schema files kept in step: `db/schema.sql` (Postgres / Supabase) and `db/schema_sqlite.sql` (SQLite: JSON/BOOLEAN
+declared types, `if not exists`, `raise(abort)` triggers). Seed: `core/seed.py` (also generates `db/seed.sql`).
+`python -m core.db init` creates tables and loads the seed for the configured store (for Supabase, run
+`db/schema.sql` in the SQL editor first; the API cannot create tables).
 
-create table members (
-  member_id text primary key, group_id text not null references groups,
-  telegram_user_id bigint unique,                    -- written by Channel
-  name text not null, lang text not null default 'kn',
-  role text not null check (role in ('leader','member')),
-  capacity_per_day int not null check (capacity_per_day > 0),
-  skills text[] not null default '{}',
-  rate_per_piece int);                               -- NOT DECIDED (piece vs hour); null = use order labour rate
+Tables: `groups`, `members`, `orders`, `assignments`, `progress`, `quality_flags`, `reallocations`, `counters`, `ledger`.
+Columns added on 27 Nov: `members.join_code` (unique), `orders.labour_per_piece`, `orders.awaiting_since`,
+`orders.payout_paused`, `progress.note`, the `counters` table (and a Postgres `next_id(counter)` function).
+In Postgres, `orders.created_at` and `ledger.ts` are `text` so the ISO string with its offset is kept exactly
+(the ledger hash covers `ts`; date maths uses the local date).
 
-create table orders (
-  order_id text primary key, group_id text not null references groups,
-  buyer text,                                        -- optional, NOT DECIDED
-  product text not null, quantity int not null check (quantity > 0),
-  created_at timestamptz not null, deadline date not null,
-  material_per_piece int not null, labour_hours_per_piece numeric(4,2) not null,
-  hourly_wage int not null, overhead_per_piece int not null, margin_per_piece int not null,
-  quoted_price_per_piece int not null,
-  status text not null check (status in
-    ('draft','quote_approved','split_approved','in_production','delivered','paid')),
-  delivered_at date,                                 -- on-time record hook
-  awaiting text,                                     -- 'price' / 'split' / 'payout' after a Change tap
-  payout_overrides jsonb);                           -- {member_id: amount} set by leader
-
-create table assignments (
-  assignment_id text primary key, order_id text not null references orders,
-  member_id text not null references members,
-  pieces int not null check (pieces >= 0), due_date date not null,
-  overridden boolean not null default false, unique (order_id, member_id));
-
-create table progress (
-  progress_id text primary key, order_id text not null references orders,
-  member_id text not null references members, pieces int not null check (pieces >= 0),
-  ts timestamptz not null, source text not null check (source in ('text','voice','photo')));
-
-create table quality_flags (
-  flag_id text primary key, order_id text not null references orders,
-  member_id text not null references members, photo_url text, reason text not null,
-  pieces int not null default 0,                     -- pieces under this flag
-  status text not null check (status in ('open','accepted','rejected_by_group')),
-  ts timestamptz not null);
-
-create table reallocations (
-  realloc_id text primary key, order_id text not null references orders,
-  from_member_id text not null, to_member_id text not null, pieces int not null,
-  status text not null check (status in ('proposed','accepted','rejected')));
-
-create table ledger (
-  seq bigint primary key, ts timestamptz not null, group_id text not null,
-  event_type text not null, entity_id text not null, member_id text,
-  payload jsonb not null, prev_hash text not null, hash text not null unique);
--- append-only: a trigger raises on any update or delete (see db/schema.sql)
-```
+**Append-only ledger:** both schemas have triggers that raise on any `update` or `delete` of `ledger`.
+**Status:** the SQLite schema is exercised by the tests; `db/schema.sql` has **never been run** on Postgres/Supabase.
 
 ## 4. Maths (plain Python, integer ₹)
 
@@ -118,29 +67,39 @@ create table ledger (
 
 **Split** — `working_days = (deadline − QC_BUFFER_DAYS) − start` (demo: 3 Dec → 15 Dec = 12). Weight = `capacity_per_day × working_days`. Each share = floor(quantity × w / Σw). The remainder goes one piece at a time to the highest capacity, with ties broken by member_id. Assert sum == quantity. A leader override fixes one member; the rest are re-split over the remaining members.
 
-**Track** — `expected(t) = assigned × elapsed_days / working_days`. Behind if `reported < TRACK_BEHIND_RATIO × expected` or the member said "delayed". `spare(m) = capacity × days_left − (assigned − reported)`. Propose moving `assigned − reported − capacity_behind × days_left` pieces (min 1) to the member with the largest spare.
+**Track** — `expected(t) = assigned × elapsed_days / working_days`. Behind if `reported < TRACK_BEHIND_RATIO × expected` or the member said "delayed". `spare(m) = capacity × days_left − (assigned − reported)`. Propose moving `assigned − reported − capacity_behind × days_left` pieces (min `MIN_REALLOCATION_PIECES`) to the member with the largest spare.
 
-**Pay** — `accepted = min(assigned, reported) − Σ pieces of rejected_by_group flags`. `share = accepted × labour_per_piece` (demo ₹90). `distributed = Σ shares`; assert equal. Margin and overhead are not distributed (NOT DECIDED). Demo Lakshmi: 40 × 90 = **₹3,600**. Group total ₹45,000.
+**Pay** — `accepted = min(assigned, reported) − Σ pieces of rejected_by_group flags`. `share = accepted × orders.labour_per_piece` (demo ₹90). `distributed = Σ shares`. Demo Lakshmi: 40 × 90 = **₹3,600**. Group total ₹45,000.
+On payout: `group_fund = margin_per_piece × Σ accepted` (demo 35 × 500 = **₹17,500**) and `overhead_reserved = overhead_per_piece × Σ accepted` (15 × 500 = ₹7,500), each a ledger row. How the fund is later used is NOT DECIDED.
+
+**Approval** — majority rule: approve when the leader has voted and `votes ≥ group_size // 2 + 1` (12 → 7), counting votes since the latest `payout_proposed`. A `query_payout` pauses; the leader's vote resumes. `APPROVAL_RULE=leader`: the leader's tap alone.
+
+**Leader price change** — `left = price − material − overhead` (must be > 0); `labour = round(fair_labour × left / (fair_labour + fair_margin))`; `margin = left − labour`. Demo ₹280 → labour ₹76, margin ₹29.
 
 ## 5. Ledger
 
 - `hash = sha256(canonical_json({seq, ts, group_id, event_type, entity_id, member_id, payload}) + prev_hash).hexdigest()`
-- Genesis `prev_hash = "0" * 64`. `seq` starts at 1, no gaps.
+- Genesis `prev_hash = "0" * 64`. `seq` starts at 1, no gaps; `ledger.record(store, …)` appends through any store.
 - `verify_chain(rows) -> (ok: bool, first_bad_seq: int | None)` recomputes every hash and link.
-- Event types: `quote_proposed, quote_approved, split_proposed, split_approved, assigned, units_produced, flag_raised, flag_resolved, reallocated, units_accepted, delivered, payout_proposed, payout_approved, payout_paid`.
-- `payout_paid` is only written inside the `approve_payout` handler, immediately after `payout_approved`.
+- Event types: `quote_proposed, quote_approved, split_proposed, split_approved, assigned, units_produced,
+  delay_reported, flag_raised, flag_resolved, reference_set, reallocated, units_accepted, delivered,
+  payout_proposed, payout_vote, payout_query, payout_approved, payout_paid, group_fund, overhead_reserved`.
+- `payout_paid` is only written by `core/agents/pay.py:_pay`, right after `payout_approved`, and only once the
+  approval rule is met (majority: the leader and more than half of members voted since the latest `payout_proposed`).
 - It is tamper-evident, not a blockchain.
 
 ## 6. Read-only dashboard API (`core/api.py`) — paths PROPOSED, agree with Nithin
 
+Leader-only: every request needs `Authorization: Bearer $DASHBOARD_TOKEN` (401 otherwise; an unset token locks
+the API). CORS origins come from `DASHBOARD_ORIGINS`. There is no member endpoint by design: members hear their
+own record through the bot.
+
 | Method + path | Returns |
 |---|---|
-| `GET /api/groups/{group_id}/orders` | orders with status, quote and deadline |
-| `GET /api/orders/{order_id}/progress` | per member: assigned, reported, accepted, due_date, behind |
+| `GET /api/groups/{group_id}/orders` | orders with status, quote, deadline, `group_fund`, `overhead_reserved` |
+| `GET /api/orders/{order_id}/progress?as_of=YYYY-MM-DD` | per member: assigned, reported, accepted, due_date, `as_of` (clamped to the order's start…due), `expected`, `behind` |
 | `GET /api/orders/{order_id}/flags` | quality flags |
 | `GET /api/groups/{group_id}/ledger` | `{rows: [...], chain_verified: bool, first_bad_seq}` |
-
-GET only, so there are no writes. It is meant for the leader dashboard (the leader view; auth is NOT DECIDED, so the demo has none).
 
 ## 7. Privacy rule
 

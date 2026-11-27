@@ -5,7 +5,7 @@
 Tech4Bharat 2026 (GAVS) · Theme: Youth and Women · Problem statement 8.1
 Team: Nithin Eashwar and Omesh Sengar, RV College of Engineering, Bengaluru
 
-> Status: prototype in progress. Core (agents, pricing and payout maths, hash-chained ledger) runs end to end offline: `python -m core.cli demo/demo_order.json`. Telegram and voice (Channel) are in progress. All pricing figures are illustrative sample costs.
+> Status: prototype in progress. Core (orchestrator + five agents, pricing and payout maths, majority payout approval, hash-chained ledger, SQLite storage) runs end to end offline: `python -m core.cli demo/demo_order.json`. Gemini and Supabase paths are written but not yet run with real keys. Telegram and voice (Channel) are in progress. Prototype deadline 13 Dec 2026. All pricing figures are illustrative sample costs.
 
 ---
 
@@ -100,6 +100,6 @@ Every component runs on a free tier for the prototype.
 | When | Milestone |
 |---|---|
 | 15 Nov 2026 | Idea submitted |
-| 23 Nov – 15 Dec 2026 | Working prototype: Telegram bot with Kannada and Hindi voice, all five agents, ledger and leader dashboard |
+| 23 Nov – 13 Dec 2026 | Working prototype: Telegram bot with Kannada and Hindi voice, all five agents, ledger and leader dashboard |
 | During the build | Planned field sessions with a local SHG to test pricing, splitting and payouts on real orders |
 | 27 Dec 2026 | Live demo at the finale: one full order, from quote to group-approved payout |

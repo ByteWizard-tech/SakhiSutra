@@ -32,7 +32,7 @@ Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dum
 |---|---|---|
 | Gemini API free tier | model `gemini-2.5-flash` (text and vision). The model name is a config value: `GEMINI_MODEL`. | `GEMINI_API_KEY` |
 | Supabase free tier | Postgres plus storage | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
-| Lyzr | not a runtime dependency (see PRD §3) | `LYZR_API_KEY` (reserved) |
+| Lyzr | not called yet; `LyzrOrchestrator` is a stub (see AGENTS_ARCHITECTURE.md) | `LYZR_API_KEY` |
 
 ## Config (`core/config.py`, env with defaults)
 
@@ -46,9 +46,20 @@ Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dum
 | `GUESS_PRICE_PER_PIECE` | 210 | illustrative comparison |
 | `QC_BUFFER_DAYS` | 8 | **PLACEHOLDER**: member due date = order deadline − buffer |
 | `TRACK_BEHIND_RATIO` | 0.7 | **PLACEHOLDER**: behind if cumulative < 70% of expected |
-| `APPROVAL_RULE` | `leader` | decided for the demo |
-| `STORE` | `memory` | `memory` or `supabase` |
+| `CAPACITY_TIGHT_FACTOR` | 1.1 | **PLACEHOLDER**: split warns when capacity < 110% of quantity |
+| `MIN_REALLOCATION_PIECES` | 1 | **PLACEHOLDER** |
+| `PENDING_REPLY_TIMEOUT_MIN` | 30 | **PLACEHOLDER**: leader's Change reply expires |
+| `VISION_REASON_MAX_CHARS` | 300 | **PLACEHOLDER**: keeps spoken flag reasons short |
+| `REFERENCE_PHOTO_URL` | empty | **PLACEHOLDER**: or the leader sends a photo captioned "reference" |
+| `APPROVAL_RULE` | `majority` | `majority` (leader + more than half of members) or `leader` |
+| `STORE` | `sqlite` | `sqlite`, `memory` (tests) or `supabase` |
+| `SQLITE_PATH` | `data/sakhisutra.db` | gitignored |
+| `ORCHESTRATOR` | `local` | `local` or `lyzr` (stub; needs `LYZR_API_KEY`) |
+| `DASHBOARD_TOKEN` | empty | leader's API bearer token; empty = API refuses everyone |
+| `DASHBOARD_ORIGINS` | empty | CORS origins, comma-separated |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | swappable |
+| `GEMINI_TIMEOUT_S` | 10 | per Gemini call |
+| `PHOTO_DOWNLOAD_TIMEOUT_S` | 20 | Check agent image download |
 
 ## Install
 

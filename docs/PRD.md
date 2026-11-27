@@ -25,11 +25,14 @@ and a read-only FastAPI for the leader dashboard.
 | Topic | Decision |
 |---|---|
 | LLM | **Gemini free tier** (text and vision), behind `core/llm.py` |
-| Orchestration | **Plain Python router**: one orchestrator plus five agent modules with explicit hand-offs. No runtime dependency on Lyzr. A Lyzr wrapper can be added later without touching agent maths. |
-| Payout approval | **Leader taps Approve**. The rule is in config (`APPROVAL_RULE=leader`) so it can become majority later. |
+| Orchestration | **Plain Python router** (`LocalOrchestrator`, default) plus five agent modules with explicit hand-offs. `LyzrOrchestrator` (`ORCHESTRATOR=lyzr`) is a **stub**: it would replace only intent understanding; no Lyzr call is made yet. See `AGENTS_ARCHITECTURE.md`. |
+| Payout approval | **Majority** (default, `APPROVAL_RULE=majority`): the leader **and** more than half of the group's members (7 of 12) must tap Approve. Any member can tap Query to pause it. `APPROVAL_RULE=leader` (leader alone) still works. Changed 27 Nov 2026 from leader-only. |
 | Money maths | Plain Python only, never the LLM. Integer rupees. |
 | Offline mode | With no `GEMINI_API_KEY`, the orchestrator uses a deterministic rule-based parser and template explanations. The CLI demo and all tests run this way. |
-| Storage | A `Store` interface with `MemoryStore` (tests and CLI default) and `SupabaseStore` (live). |
+| Storage | A `Store` interface: `SQLiteStore` (**default**, `STORE=sqlite`, file `data/sakhisutra.db`), `MemoryStore` (tests, CLI default), `SupabaseStore` (`STORE=supabase`; written, not yet run against a real project). |
+| Robustness | `handle_event` never raises to Channel (friendly reply + leader notice + log), runs one event at a time per process, and rolls back a failed event on SQLite. Gemini calls time out after 10 s. |
+| Identity | Channel's `/join <4-digit code>` → `register_member()`; `member_for_telegram()` maps later messages. |
+| Dashboard API | Leader-only bearer token (`DASHBOARD_TOKEN`); no member endpoint (members use the bot). |
 
 ## 4. In scope
 
@@ -39,7 +42,11 @@ and a read-only FastAPI for the leader dashboard.
 4. Track agent: progress vs expected rate, behind flag, reallocation proposal, leader accept or reject.
 5. Check agent: Gemini vision comparison with the reference piece, producing a **flag plus reason, never a rejection**. Fallback: the leader approves manually.
 6. Pay agent: share = accepted pieces × labour rate. Approve/Change buttons. **Nothing is written as paid until approval.**
-7. My account: a member gets only her own record. The leader gets the group view.
+7. My account: a member gets only her own record (latest order + all-time total). The leader gets the group view, including the group fund.
+7a. Group fund: on payout, margin × accepted pieces goes to a `group_fund` ledger row and overhead to `overhead_reserved` (demo: ₹17,500 and ₹7,500).
+7b. Daily check (`python -m core.daily_check` / `run_daily_check()`): Track for every assigned member, including those who never report.
+7c. Leader price change rescales labour and margin in proportion; material and overhead stay fixed.
+7d. Reference photo: `REFERENCE_PHOTO_URL`, or the leader sends a photo captioned "reference".
 8. Ledger: append-only SHA-256 hash chain plus `verify_chain()`.
 9. Supabase schema plus a 12-member seed group.
 10. Read-only dashboard API.
@@ -50,14 +57,15 @@ and a read-only FastAPI for the leader dashboard.
 
 - Telegram, Bhashini, translation, photo upload, dashboard UI (Person B).
 - Supplier-quote comparison.
-- Distributing margin or overhead to members (the demo pays labour only).
-- Majority or all-member voting.
+- Distributing margin or overhead to members (labour is paid; margin and overhead are recorded as group fund and overhead reserve, not paid out).
+- All-member (unanimous) voting.
 - Weak-network retries (Person B).
 - Business-model code. The only hook is keeping deadlines and delivery dates in the schema.
 - Calling the ledger a blockchain. Any paid API.
 
 ## 6. Success criteria (must pass)
 
+- [ ] Payout needs the leader plus more than half of members (majority rule); each vote is a `payout_vote` ledger row.
 - [ ] Tests reproduce ₹300 per piece, ₹45,000 uplift on 500 pieces vs a ₹210 guess, and ₹3,600 for Lakshmi.
 - [ ] Assignments sum exactly to the order quantity.
 - [ ] Payout shares sum to the amount distributed.
@@ -86,4 +94,4 @@ All pricing figures are **illustrative sample costs, not real data**. The SHG fi
 
 ## 9. Dates
 
-Week 1 (29 Nov – 4 Dec) · Checkpoint 1, 5 Dec · Week 2 (6–11 Dec) · Checkpoint 2, 12 Dec · Submit 15 Dec afternoon · Finale 27 Dec.
+Week 1 (29 Nov – 4 Dec) · Checkpoint 1, 5 Dec · Week 2 (6–11 Dec) · Checkpoint 2, 12 Dec · **Submission deadline 13 Dec 2026** (not 15 Dec; aim for the afternoon, not the last minute) · Finale 27 Dec.
