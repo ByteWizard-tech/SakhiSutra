@@ -24,6 +24,8 @@ def handle(ctx, action, target=None, fields=None):
 
 
 def _photo(ctx):
+    if ctx.is_leader and "reference" in (ctx.ev.text or "").lower():
+        return _set_reference(ctx)
     order, a = active_assignment(ctx.store, ctx.member)
     if not order:
         return [ctx.reply("Photo received. You have no open task right now.")]
@@ -40,6 +42,16 @@ def _photo(ctx):
     return [ctx.reply("Photo received. The group will look at it.", speak=True),
             msg(ctx.leader_id(), f"Check for {ctx.member['name']} ({pieces} {order['product']}): {reason} The group decides.",
                 buttons=[first, ("Reject", f"reject_flag:{fid}")])]
+
+
+def _set_reference(ctx):
+    if not ctx.ev.photo_url:
+        return [ctx.reply("Please send the reference piece as a photo.")]
+    group = ctx.store.get("groups", ctx.ev.group_id)
+    group["reference_photo_url"] = ctx.ev.photo_url
+    ctx.store.put("groups", group)
+    ctx.log("reference_set", ctx.ev.group_id, {"photo_url": ctx.ev.photo_url}, ctx.mid)
+    return [ctx.reply("Saved as the group's reference piece. Members' samples will be compared with it.")]
 
 
 def _resolve(ctx, flag, status):

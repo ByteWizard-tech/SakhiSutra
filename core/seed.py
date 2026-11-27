@@ -5,9 +5,11 @@
 """
 import sys
 
+from core import config
+
 
 GROUP = {"group_id": "g_sakhi_01", "name": "Sakhi Sutra SHG", "leader_member_id": "m_savitha",
-         "lang": "kn", "reference_photo_url": None}
+         "lang": "kn", "reference_photo_url": config.REFERENCE_PHOTO_URL or None}
 
 # shortcut: demo join codes are fixed and public in the repo; generate random ones per real group
 _CAPS = [("savitha", 6, "4821"), ("kavya", 6, "3907"), ("lakshmi", 4, "5163"), ("meena", 4, "2748"),

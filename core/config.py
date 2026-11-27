@@ -23,6 +23,7 @@ MIN_REALLOCATION_PIECES = _num("MIN_REALLOCATION_PIECES", 1)  # PLACEHOLDER: NOT
 VISION_REASON_MAX_CHARS = _num("VISION_REASON_MAX_CHARS", 300)  # PLACEHOLDER: keeps spoken replies short
 PENDING_REPLY_TIMEOUT_MIN = _num("PENDING_REPLY_TIMEOUT_MIN", 30)  # PLACEHOLDER: NOT DECIDED
 CANCEL_WORDS = ("cancel", "ರದ್ದು", "रद्द")
+REFERENCE_PHOTO_URL = os.getenv("REFERENCE_PHOTO_URL", "")  # PLACEHOLDER: the group's agreed reference piece
 APPROVAL_RULE = os.getenv("APPROVAL_RULE", "leader")  # decided for demo; majority later
 STORE = os.getenv("STORE", "sqlite")  # sqlite | memory | supabase
 SQLITE_PATH = os.getenv("SQLITE_PATH", "data/sakhisutra.db")
