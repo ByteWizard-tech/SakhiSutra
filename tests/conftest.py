@@ -1,5 +1,10 @@
 import os
 
-os.environ.setdefault("STORE", "memory")
-os.environ.setdefault("DASHBOARD_TOKEN", "test-token")
-os.environ.setdefault("DASHBOARD_ORIGINS", "http://localhost:8501")  # tests never touch data/ unless they ask for a SQLite file
+# Tests never touch the network or data/: these win over any real .env (load_dotenv does not override).
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["LYZR_API_KEY"] = ""
+os.environ["STORE"] = "memory"
+os.environ["ORCHESTRATOR"] = "local"
+os.environ["APPROVAL_RULE"] = "majority"
+os.environ["DASHBOARD_TOKEN"] = "test-token"
+os.environ["DASHBOARD_ORIGINS"] = "http://localhost:8501"
