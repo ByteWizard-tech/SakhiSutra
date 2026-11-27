@@ -78,7 +78,7 @@ def _override(ctx, order):
         out = propose(ctx, order, fixed)
     except ValueError:
         return [ctx.reply(f"That is more than the {order['quantity']} pieces in the order.")]
-    order["awaiting"] = None
+    order.update(awaiting=None, awaiting_since=None)
     ctx.store.put("orders", order)
     return out
 
@@ -86,7 +86,7 @@ def _override(ctx, order):
 def _approve(ctx, order):
     if order["status"] != "quote_approved":
         return [ctx.reply("Already approved." if order["status"] != "draft" else "Please approve the quote first.")]
-    order.update(status="split_approved", awaiting=None)
+    order.update(status="split_approved", awaiting=None, awaiting_since=None)
     ctx.store.put("orders", order)
     assigns = ctx.store.find("assignments", order_id=order["order_id"])
     ctx.log("split_approved", order["order_id"], {a["member_id"]: a["pieces"] for a in assigns}, ctx.mid)
@@ -105,6 +105,6 @@ def _approve(ctx, order):
 def _change(ctx, order):
     if order["status"] != "quote_approved":
         return [ctx.reply("The split can only be changed before it is approved.")]
-    order["awaiting"] = "split"
+    order.update(awaiting="split", awaiting_since=ctx.ev.ts.isoformat())
     ctx.store.put("orders", order)
     return [ctx.reply("Whose pieces should change? Say the name and pieces, for example: Lakshmi 30.")]

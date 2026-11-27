@@ -87,7 +87,7 @@ def _approve(ctx, order):
         m = store.get("members", m_id)
         out.append(msg(m_id, f"{m['name']}, your payment of {fmt_inr(amount)} is approved"
                        f" ({acc[m_id]} {order['product']} × {fmt_inr(rate)}).", speak=True))
-    order.update(status="paid", awaiting=None)
+    order.update(status="paid", awaiting=None, awaiting_since=None)
     store.put("orders", order)
     out.append(ctx.reply(f"Payout approved: {fmt_inr(total)} to {len(sh)} members."))
     return out
@@ -96,7 +96,7 @@ def _approve(ctx, order):
 def _change(ctx, order):
     if order["status"] != "delivered":
         return [ctx.reply("The payout can only be changed before it is approved.")]
-    order["awaiting"] = "payout"
+    order.update(awaiting="payout", awaiting_since=ctx.ev.ts.isoformat())
     ctx.store.put("orders", order)
     return [ctx.reply("Whose payment should change? Say the name and amount, for example: Lakshmi 3500.")]
 
@@ -107,6 +107,6 @@ def _override(ctx, order):
     if not target or target["member_id"] not in accepted_map(ctx.store, order):
         return [ctx.reply("Please say the name and amount, for example: Lakshmi 3500.")]
     order["payout_overrides"] = {**(order.get("payout_overrides") or {}), target["member_id"]: nn[1]}
-    order["awaiting"] = None
+    order.update(awaiting=None, awaiting_since=None)
     ctx.store.put("orders", order)
     return propose(ctx, order)

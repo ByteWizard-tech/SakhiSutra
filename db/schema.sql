@@ -39,6 +39,7 @@ create table orders (
     ('draft', 'quote_approved', 'split_approved', 'in_production', 'delivered', 'paid')),
   delivered_at date,                         -- on-time delivery record
   awaiting text check (awaiting in ('price', 'split', 'payout')),  -- leader reply expected after a Change tap
+  awaiting_since text,                       -- ISO ts of the Change tap; expires after PENDING_REPLY_TIMEOUT_MIN
   payout_overrides jsonb                     -- {member_id: amount} set by leader via change_payout
 );
 

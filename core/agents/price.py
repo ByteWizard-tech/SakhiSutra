@@ -74,7 +74,7 @@ def _set_price(ctx, order, _):
         return [ctx.reply("Please say the new price per piece, for example 280.")]
     p = int(n.group())
     b = breakdown(order["quantity"])
-    order.update(quoted_price_per_piece=p, awaiting=None)
+    order.update(quoted_price_per_piece=p, awaiting=None, awaiting_since=None)
     ctx.store.put("orders", order)
     ctx.log("quote_proposed", order["order_id"], {"price_per_piece": p, "set_by": "leader"})
     note = f" This is {fmt_inr(b['fair'] - p)} below the fair price." if p < b["fair"] else ""
@@ -89,7 +89,7 @@ def _approve(ctx, order, _):
     from core.agents import split  # hand-off: approved quote -> Split agent
     if order["status"] != "draft":
         return [ctx.reply("Already approved.")]
-    order.update(status="quote_approved", awaiting=None)
+    order.update(status="quote_approved", awaiting=None, awaiting_since=None)
     ctx.store.put("orders", order)
     p = order["quoted_price_per_piece"]
     ctx.log("quote_approved", order["order_id"], {"price_per_piece": p, "total": p * order["quantity"]}, ctx.mid)
@@ -99,6 +99,6 @@ def _approve(ctx, order, _):
 def _change(ctx, order, _):
     if order["status"] != "draft":
         return [ctx.reply("Already approved.")]
-    order["awaiting"] = "price"
+    order.update(awaiting="price", awaiting_since=ctx.ev.ts.isoformat())
     ctx.store.put("orders", order)
     return [ctx.reply("What price per piece should we quote?")]

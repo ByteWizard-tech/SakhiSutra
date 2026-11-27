@@ -42,6 +42,7 @@ create table if not exists orders (
     ('draft', 'quote_approved', 'split_approved', 'in_production', 'delivered', 'paid')),
   delivered_at text,
   awaiting text check (awaiting in ('price', 'split', 'payout')),
+  awaiting_since text,
   payout_overrides JSON
 );
 

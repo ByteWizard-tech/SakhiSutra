@@ -6,7 +6,7 @@ import logging
 import threading
 from typing import Protocol
 
-from core import config
+from core import config, pending
 from core.agents import account, check, pay, price, split, track
 from core.agents.common import Ctx, msg
 from core.intents import parse_intent
@@ -53,8 +53,8 @@ class LocalOrchestrator:
             return _route_button(ctx)
         if event.kind == "photo":
             return check.handle(ctx, "photo")
-        if ctx.is_leader and (order := _awaiting(ctx)):
-            return REPLY_AGENTS[order["awaiting"]].handle(ctx, "reply", order)
+        if ctx.is_leader and (live := pending.live(ctx)):
+            return pending.reply(ctx, live, INTENT_AGENTS, REPLY_AGENTS)
         parsed = self.understand(event.text)
         agent = INTENT_AGENTS.get(parsed["intent"])
         return agent.handle(ctx, parsed["intent"], None, parsed["fields"]) if agent else [ctx.reply(HELP)]
@@ -110,10 +110,6 @@ def handle_event(event: InboundEvent, store: Store | None = None) -> list[Outbou
             except Exception:
                 log.exception("could not notify leader")
             return out
-
-
-def _awaiting(ctx):
-    return next((o for o in ctx.store.find("orders", group_id=ctx.ev.group_id) if o.get("awaiting")), None)
 
 
 def _route_button(ctx):
