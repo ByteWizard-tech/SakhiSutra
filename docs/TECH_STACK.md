@@ -50,12 +50,30 @@ Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dum
 | `STORE` | `memory` | `memory` or `supabase` |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | swappable |
 
+## Install
+
+Either tool works with the same `requirements.txt`. Plain pip was verified on 27 Nov 2026 in a fresh
+Python 3.11.15 venv (`pip 24.0`): exit 0, `pip check` clean, full test suite green.
+
+```bash
+# plain pip
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# or uv
+uv venv --python 3.11 && source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
 ## Commands
 
 ```bash
-uv venv --python 3.11 && source .venv/bin/activate
-uv pip install -r requirements.txt
 pytest -q
-python -m core.cli demo/demo_order.json
-uvicorn core.api:app --reload
+python -m core.cli demo/demo_order.json                 # in-memory replay of the finale demo
+python -m core.cli demo/demo_order.json --sqlite data/demo.db
+python -m core.db init [--reset]                        # create tables + seed for STORE
+python -m core.seed --codes                             # members' join codes for /join
+python -m core.daily_check [--as-of YYYY-MM-DD]          # Track for silent members
+python -m core.llm_check                                # live Gemini intent check (needs key)
+DASHBOARD_TOKEN=... uvicorn core.api:app --reload
 ```
