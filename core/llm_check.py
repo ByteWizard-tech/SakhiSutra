@@ -6,7 +6,7 @@ source ("gemini", or "rules" if Gemini failed or returned invalid JSON). Without
 import json
 import sys
 
-from core import config
+from core import config, llm
 from core.intents import parse_intent, parse_rules
 
 PHRASES = [
@@ -31,9 +31,11 @@ def main() -> int:
         for p in PHRASES:
             print(f"  {p!r:52} -> {json.dumps(parse_rules(p))}")
         return 1
-    print(f"Model {config.GEMINI_MODEL}, timeout {config.GEMINI_TIMEOUT_S}s")
+    print(f"Models {config.GEMINI_MODELS} (in order), timeout {config.GEMINI_TIMEOUT_S}s per call")
     for p in PHRASES:
-        print(f"  {p!r:52} -> {json.dumps(parse_intent(p), ensure_ascii=False)}")
+        r = parse_intent(p)
+        by = f"  [{llm.last_model}]" if r["source"] == "gemini" else ""
+        print(f"  {p!r:52} -> {json.dumps(r, ensure_ascii=False)}{by}")
     return 0
 
 

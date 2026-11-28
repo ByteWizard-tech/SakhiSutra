@@ -32,7 +32,10 @@ SQLITE_PATH = os.getenv("SQLITE_PATH", "data/sakhisutra.db")
 DASHBOARD_TOKEN = os.getenv("DASHBOARD_TOKEN", "")  # leader's dashboard bearer token; empty = API locked
 DASHBOARD_ORIGINS = [o.strip() for o in os.getenv("DASHBOARD_ORIGINS", "").split(",") if o.strip()]  # CORS
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")  # 2.5-flash: 404 for new keys (28 Nov 2026)
+# Tried in order; the next one only on 429/503/504/overload/timeout. 2.5-flash: 404 for new keys (28 Nov 2026).
+GEMINI_MODELS = [m.strip() for m in os.getenv("GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.5-flash").split(",")
+                 if m.strip()]
+GEMINI_MODEL = GEMINI_MODELS[0]  # first choice, for display
 GEMINI_TIMEOUT_S = _num("GEMINI_TIMEOUT_S", 10)
 PHOTO_DOWNLOAD_TIMEOUT_S = _num("PHOTO_DOWNLOAD_TIMEOUT_S", 20)
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
