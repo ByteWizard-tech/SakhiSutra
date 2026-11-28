@@ -21,6 +21,10 @@ PHRASES = [
     "how much money did I get",
     "My payment?",
     "naanu hattu kurta mugiside",  # Kannada in Latin script: "I finished ten kurtas"
+    "Nanu eshtu sampadisiddini?",  # Kannada in Latin script: "How much have I earned?"
+    "मैंने 15 कुर्ते पूरे किए",  # Hindi: "I finished 15 kurtas"
+    "ನಾನು 10 ಕುರ್ತಾ ಮುಗಿಸಿದೆ",  # Kannada: "I finished 10 kurtas"
+    "Order of 200 bags, need in 2 weeks",
 ]
 
 

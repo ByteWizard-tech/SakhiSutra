@@ -103,3 +103,10 @@ def test_judge_photo_bad_json_returns_none(monkeypatch):
 
 def test_judge_photo_offline():
     assert llm.judge_photo("s", "r") is None
+
+
+def test_llm_check_phrase_list():
+    from core.llm_check import PHRASES
+    for p in ("Nanu eshtu sampadisiddini?", "मैंने 15 कुर्ते पूरे किए", "ನಾನು 10 ಕುರ್ತಾ ಮುಗಿಸಿದೆ",
+              "Order of 200 bags, need in 2 weeks", "I finished 10 kurtas today"):
+        assert PHRASES.count(p) == 1
