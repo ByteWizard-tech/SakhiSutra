@@ -83,7 +83,7 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 
 ## For Nithin (Channel integration)
 
-**Import.** `from core import handle_event, register_member, member_for_telegram, run_daily_check`.
+**Import.** `from core import handle_event, register_member, member_for_telegram, telegram_for_member, member_lang, set_member_lang, run_daily_check`.
 Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Bhashini.
 
 **Every message.** Build an `InboundEvent` and call `handle_event(event)`. It returns `list[OutboundMessage]`,
@@ -102,7 +102,7 @@ buttons whose callback data is `value`.
 | `ts` | yes | ISO 8601 **with offset**; naive → `ValidationError` |
 | `text` | no (default "") | English; for a photo, put the caption here (`reference` sets the reference piece) |
 | `original_text` | no (default "") | member's own language; also checked for cancel words |
-| `photo_url` | for photos | a URL Core can download (Supabase storage) |
+| `photo_url` | for photos | a **Supabase Storage URL** (bucket `SUPABASE_PHOTO_BUCKET`), **never a Telegram file URL**: those contain the bot token, and Core writes `photo_url` to the quality flag and the ledger |
 | `button_value` | for buttons | the button's `value` exactly |
 
 **Registration (`/join 1234`).** Call `register_member(telegram_user_id, "1234")`. Note: the second argument is
@@ -116,6 +116,23 @@ chat. After that, `member_for_telegram(tg_user_id)` returns `(member_id, group_i
 `query_payout` (**new 27 Nov**). Value grammar `<action>:<entity_id>`; entity prefixes `o_`, `r_`, `f_`.
 
 **Daily check.** Call `run_daily_check("g_sakhi_01")` once a day (e.g. 09:00 IST) and send the messages it returns.
+
+**Sending to a member.** `telegram_for_member(member_id)` returns her Telegram user id (= private chat id), or
+`None` if she hasn't joined: skip and log. `member_lang(member_id)` returns the language for her messages (her
+`members.lang`, else the group's, else `kn`); use it for `InboundEvent.lang` and for translating replies.
+
+**Language (`/lang hi`).** Call `set_member_lang(member_id, "hi")` and send the returned message. Allowed codes are
+`core.config.SUPPORTED_LANGS`: `kn` (Kannada), `hi` (Hindi), `en` (English). It writes `members.lang` and a
+`lang_changed` ledger row and replies in plain English ("Done. Your messages will now be in Hindi."). A bad code
+gets a friendly reply listing the options; nothing is written.
+
+**Environment (`.env.example`).** Channel keys: `TELEGRAM_BOT_TOKEN`, `BHASHINI_USER_ID`, `BHASHINI_API_KEY`,
+`CHANNEL_DEFAULT_LANG=kn`, `SUPABASE_PHOTO_BUCKET` (plus Core's `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` for uploads).
+
+**Agreed decisions (CHANNEL_PLAN §5, 28 Nov 2026).**
+- `photo_url` is a Supabase Storage URL, never a Telegram file URL (it contains the bot token).
+- The API paths stay as the four existing GETs below.
+- The leader dashboard is static HTML (`dashboard/`), not Streamlit or React.
 
 **Dashboard API (leader only).** Every request needs `Authorization: Bearer $DASHBOARD_TOKEN`; otherwise 401.
 If `DASHBOARD_TOKEN` is unset the API refuses everyone. CORS origins: `DASHBOARD_ORIGINS` (comma-separated).
