@@ -35,6 +35,6 @@ def test_cli(tmp_path):
     tap(s, "approve_split:o_1")
     r = subprocess.run([sys.executable, "-m", "core.daily_check", "--as-of", "2026-12-09"],
                        cwd=Path(__file__).parent.parent, capture_output=True, text=True,
-                       env={"PATH": "", "STORE": "sqlite", "SQLITE_PATH": path})
+                       env={"PATH": "", "STORE": "sqlite", "SQLITE_PATH": path, "PYTHONIOENCODING": "utf-8"})
     assert r.returncode == 0, r.stderr
     assert "is behind" in r.stdout and "message(s)." in r.stdout

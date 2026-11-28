@@ -25,6 +25,7 @@ PHRASES = [
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252; we print ₹ and →
     if not config.GEMINI_API_KEY:
         print("GEMINI_API_KEY is not set; nothing sent. Offline rules give:")
         for p in PHRASES:

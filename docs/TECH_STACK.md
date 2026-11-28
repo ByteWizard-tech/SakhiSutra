@@ -21,6 +21,9 @@ Versions checked against PyPI on 27 Nov 2026. Do not add a package not listed he
 | python-dotenv | 1.2.4 | load `.env` |
 | pytest | 9.2.0 | tests |
 | httpx | 0.28.1 | FastAPI TestClient; downloading photo bytes for Check |
+| tzdata | 2026.6 | IANA time zones for `zoneinfo` (Asia/Kolkata) on Windows, which has no system tz database |
+
+Every CLI calls `sys.stdout.reconfigure(encoding="utf-8")` at entry, so ₹ and → print on Windows consoles.
 
 Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dumps(sort_keys=True, separators=(",",":"), ensure_ascii=False)`), dates (`datetime`, `zoneinfo` Asia/Kolkata), CLI (`argparse`).
 

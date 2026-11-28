@@ -6,6 +6,7 @@
 Channel can call run_daily_check() on a timer and send the returned messages (proposals go to the leader).
 """
 import argparse
+import sys
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
@@ -45,6 +46,7 @@ def run_daily_check(group_id: str = "g_sakhi_01", as_of: date | None = None,
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252; we print ₹ and →
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--group", default="g_sakhi_01")
     p.add_argument("--as-of", type=date.fromisoformat, help="YYYY-MM-DD (default: today in IST)")

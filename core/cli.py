@@ -33,6 +33,7 @@ def run(path: str, out=sys.stdout, store=None):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252; we print ₹ and →
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("events", help="JSON file with a list of InboundEvents")
     p.add_argument("--sqlite", metavar="PATH", help="replay into this SQLite file (must have no orders yet)")

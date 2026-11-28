@@ -38,4 +38,5 @@ def codes() -> str:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252; we print ₹ and →
     print(codes() if "--codes" in sys.argv else to_sql(), end="\n" if "--codes" in sys.argv else "")

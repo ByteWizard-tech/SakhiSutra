@@ -30,6 +30,7 @@ def init(reset: bool = False) -> str:
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252; we print ₹ and →
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init"])
     p.add_argument("--reset", action="store_true")
