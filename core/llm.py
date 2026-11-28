@@ -17,7 +17,8 @@ def complete(prompt: str) -> str | None:
     if not config.GEMINI_API_KEY:
         return None
     try:
-        resp = _client().models.generate_content(model=config.GEMINI_MODEL, contents=prompt)
+        client = _client()  # keep a reference: google-genai closes its HTTP client when the Client is garbage-collected
+        resp = client.models.generate_content(model=config.GEMINI_MODEL, contents=prompt)
         return resp.text
     except Exception as exc:  # any API/network failure falls back to rules (APP_FLOW §5)
         log.warning("Gemini text call failed, using rules: %s: %s", type(exc).__name__, exc)
@@ -42,7 +43,8 @@ def judge_photo(sample_url: str, reference_url: str) -> tuple[bool, str] | None:
             r = httpx.get(url, timeout=config.PHOTO_DOWNLOAD_TIMEOUT_S)
             r.raise_for_status()
             parts.append(types.Part.from_bytes(data=r.content, mime_type=r.headers.get("content-type", "image/jpeg")))
-        resp = _client().models.generate_content(model=config.GEMINI_MODEL, contents=[PHOTO_PROMPT, *parts])
+        client = _client()  # keep a reference: google-genai closes its HTTP client when the Client is garbage-collected
+        resp = client.models.generate_content(model=config.GEMINI_MODEL, contents=[PHOTO_PROMPT, *parts])
         d = json.loads(resp.text.strip().removeprefix("```json").removesuffix("```").strip())
         return bool(d["match"]), str(d["reason"])[:config.VISION_REASON_MAX_CHARS]
     except Exception as exc:  # any failure -> leader reviews manually (agreed fallback)

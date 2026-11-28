@@ -64,3 +64,29 @@ def test_gemini_failure_is_logged(monkeypatch, caplog):
 def test_gemini_client_has_10s_timeout(monkeypatch):
     monkeypatch.setattr(llm.config, "GEMINI_API_KEY", "fake")
     assert llm._client()._api_client._http_options.timeout == 10_000
+
+
+def test_gemini_client_kept_alive_during_call(monkeypatch):
+    """Regression: `_client().models.generate_content(...)` let the Client be garbage-collected (closing its HTTP
+    connection) before the request was sent. Fake client: a call fails if its Client is already gone."""
+    import gc
+    import weakref
+
+    class Models:
+        def __init__(self, owner):
+            self.owner = weakref.ref(owner)
+
+        def generate_content(self, model, contents):
+            gc.collect()
+            if self.owner() is None:
+                raise RuntimeError("Cannot send a request, as the client has been closed.")
+            return type("R", (), {"text": '{"intent": "account_query", "fields": {}}'})()
+
+    class Client:
+        @property
+        def models(self):
+            return Models(self)
+
+    monkeypatch.setattr(llm.config, "GEMINI_API_KEY", "fake")
+    monkeypatch.setattr(llm, "_client", Client)
+    assert llm.complete("x") == '{"intent": "account_query", "fields": {}}'
