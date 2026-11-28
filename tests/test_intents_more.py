@@ -110,3 +110,14 @@ def test_llm_check_phrase_list():
     for p in ("Nanu eshtu sampadisiddini?", "मैंने 15 कुर्ते पूरे किए", "ನಾನು 10 ಕುರ್ತಾ ಮುಗಿಸಿದೆ",
               "Order of 200 bags, need in 2 weeks", "I finished 10 kurtas today"):
         assert PHRASES.count(p) == 1
+
+
+def test_llm_check_pace(monkeypatch, capsys):
+    from core import llm_check
+    sleeps = []
+    monkeypatch.setattr(llm_check.config, "GEMINI_API_KEY", "fake")
+    monkeypatch.setattr(llm_check, "parse_intent", lambda p: {"intent": "unknown", "fields": {}, "source": "rules"})
+    monkeypatch.setattr(llm_check.time, "sleep", sleeps.append)
+    assert llm_check.main(["--pace", "13"]) == 0
+    assert sleeps == [13.0] * (len(llm_check.PHRASES) - 1)
+    assert "pace 13s" in capsys.readouterr().out

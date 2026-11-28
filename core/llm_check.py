@@ -1,10 +1,13 @@
 """Live check of the Gemini intent parser: python -m core.llm_check
 
-With GEMINI_API_KEY set, sends each phrase below to Gemini (10 s timeout) and prints the parsed result and its
+With GEMINI_API_KEY set, sends each phrase below to Gemini (10 s timeout; `--pace 13` stays under the free tier's
+5 requests/min per model) and prints the parsed result and its
 source ("gemini", or "rules" if Gemini failed or returned invalid JSON). Without a key it says so and exits 1.
 """
+import argparse
 import json
 import sys
+import time
 
 from core import config, llm
 from core.intents import parse_intent, parse_rules
@@ -28,15 +31,21 @@ PHRASES = [
 ]
 
 
-def main() -> int:
+def main(argv=None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252; we print ₹ and →
+    p_ = argparse.ArgumentParser(description="Live Gemini intent check")
+    p_.add_argument("--pace", type=float, default=0, metavar="SECONDS",
+                    help="wait between phrases; the free tier allows 5 requests/min per model, so use 13")
+    pace = p_.parse_args(argv).pace
     if not config.GEMINI_API_KEY:
         print("GEMINI_API_KEY is not set; nothing sent. Offline rules give:")
         for p in PHRASES:
             print(f"  {p!r:52} -> {json.dumps(parse_rules(p))}")
         return 1
-    print(f"Models {config.GEMINI_MODELS} (in order), timeout {config.GEMINI_TIMEOUT_S}s per call")
-    for p in PHRASES:
+    print(f"Models {config.GEMINI_MODELS} (in order), timeout {config.GEMINI_TIMEOUT_S}s per call, pace {pace:g}s")
+    for i, p in enumerate(PHRASES):
+        if i and pace:
+            time.sleep(pace)
         r = parse_intent(p)
         by = f"  [{llm.last_model}]" if r["source"] == "gemini" else ""
         print(f"  {p!r:52} -> {json.dumps(r, ensure_ascii=False)}{by}")
