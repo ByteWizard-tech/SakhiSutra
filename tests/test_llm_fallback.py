@@ -70,3 +70,20 @@ def test_default_models_and_timeout():
     from core import config
     importlib.reload(config)
     assert config.GEMINI_MODELS == ["gemini-3.5-flash-lite", "gemini-3.5-flash"] and config.GEMINI_TIMEOUT_S == 10
+
+
+def test_intent_parsing_uses_temperature_zero(monkeypatch):
+    seen = []
+
+    class Models:
+        def generate_content(self, model, contents, **kw):
+            seen.append(kw.get("config"))
+            return type("R", (), {"text": '{"intent": "account_query", "fields": {}}'})()
+
+    monkeypatch.setattr(llm.config, "GEMINI_API_KEY", "fake")
+    monkeypatch.setattr(llm, "_client", lambda: type("C", (), {"models": Models()})())
+    from core.intents import parse_intent
+    assert parse_intent("My payment?")["source"] == "gemini"
+    assert seen[0] is not None and seen[0].temperature == 0
+    llm.complete("free text")  # other callers keep the model default
+    assert seen[1] is None

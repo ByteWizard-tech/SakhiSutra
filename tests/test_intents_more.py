@@ -49,9 +49,9 @@ def test_words_to_numbers_edges():
 
 
 def test_source_reported(monkeypatch):
-    monkeypatch.setattr(intents.llm, "complete", lambda p: None)
+    monkeypatch.setattr(intents.llm, "complete", lambda p, **kw: None)
     assert intents.parse_intent("my payment")["source"] == "rules"
-    monkeypatch.setattr(intents.llm, "complete", lambda p: '{"intent": "account_query", "fields": {}}')
+    monkeypatch.setattr(intents.llm, "complete", lambda p, **kw: '{"intent": "account_query", "fields": {}}')
     assert intents.parse_intent("my payment")["source"] == "gemini"
 
 
@@ -73,7 +73,7 @@ def _mock_gemini(monkeypatch, text):
     calls = []
 
     class Models:
-        def generate_content(self, model, contents):
+        def generate_content(self, model, contents, **kw):
             calls.append(contents)
             return type("R", (), {"text": text})()
 

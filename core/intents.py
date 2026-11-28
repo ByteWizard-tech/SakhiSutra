@@ -94,7 +94,7 @@ def _normalize(d) -> dict | None:
 
 
 def parse_intent(text: str) -> dict:
-    raw = llm.complete(PROMPT.format(text=text))
+    raw = llm.complete(PROMPT.format(text=text), temperature=0)  # same message -> same parse
     if raw:
         try:
             d = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())

@@ -56,11 +56,16 @@ def _generate(contents, what: str, **kwargs) -> str | None:
     return None
 
 
-def complete(prompt: str) -> str | None:
+def complete(prompt: str, temperature: float | None = None) -> str | None:
+    """temperature=0 for deterministic parsing (intents); None = the model default."""
     if not config.GEMINI_API_KEY:
         return None
     try:
-        return _generate(prompt, "text")
+        kwargs = {}
+        if temperature is not None:
+            from google.genai import types
+            kwargs["config"] = types.GenerateContentConfig(temperature=temperature)
+        return _generate(prompt, "text", **kwargs)
     except Exception as exc:  # e.g. client construction; falls back to rules (APP_FLOW §5)
         log.warning("Gemini text call failed, using rules: %s: %s", type(exc).__name__, exc)
         return None

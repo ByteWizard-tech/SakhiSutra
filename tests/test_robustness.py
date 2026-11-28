@@ -76,7 +76,7 @@ def test_gemini_client_kept_alive_during_call(monkeypatch):
         def __init__(self, owner):
             self.owner = weakref.ref(owner)
 
-        def generate_content(self, model, contents):
+        def generate_content(self, model, contents, **kw):
             gc.collect()
             if self.owner() is None:
                 raise RuntimeError("Cannot send a request, as the client has been closed.")
