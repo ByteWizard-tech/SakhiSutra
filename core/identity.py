@@ -37,3 +37,20 @@ def member_for_telegram(telegram_user_id: int, store: Store | None = None) -> tu
     """(member_id, group_id) for a registered Telegram user, else None."""
     found = _store(store).find("members", telegram_user_id=telegram_user_id)
     return (found[0]["member_id"], found[0]["group_id"]) if found else None
+
+
+def telegram_for_member(member_id: str, store: Store | None = None) -> int | None:
+    """The member's linked Telegram user id (private chat id), or None if she has not /join-ed."""
+    m = _store(store).get("members", member_id)
+    return m["telegram_user_id"] if m else None
+
+
+def member_lang(member_id: str, store: Store | None = None) -> str:
+    """The member's language; falls back to her group's, then to DEFAULT_LANG for an unknown member."""
+    from core import config
+    store = _store(store)
+    m = store.get("members", member_id)
+    if not m:
+        return config.DEFAULT_LANG
+    group = store.get("groups", m["group_id"]) or {}
+    return m.get("lang") or group.get("lang") or config.DEFAULT_LANG

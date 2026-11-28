@@ -19,3 +19,13 @@ def member_for_telegram(telegram_user_id, store=None):
 def run_daily_check(group_id="g_sakhi_01", as_of=None, store=None):
     from core.daily_check import run_daily_check as f
     return f(group_id, as_of, store)
+
+
+def telegram_for_member(member_id, store=None):
+    from core.identity import telegram_for_member as f
+    return f(member_id, store)
+
+
+def member_lang(member_id, store=None):
+    from core.identity import member_lang as f
+    return f(member_id, store)

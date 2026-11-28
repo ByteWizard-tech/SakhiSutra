@@ -58,3 +58,9 @@ class CoreAPI(Protocol):
 
     def member_for_telegram(self, telegram_user_id: int) -> tuple[str, str] | None:
         """(member_id, group_id) for a registered Telegram user, else None (ask them to /join)."""
+
+    def telegram_for_member(self, member_id: str) -> int | None:
+        """The member's Telegram user id (= private chat id) to send to, or None if she has not joined."""
+
+    def member_lang(self, member_id: str) -> str:
+        """Language code for this member's messages ("kn", "hi", "en"); falls back to her group's language."""
