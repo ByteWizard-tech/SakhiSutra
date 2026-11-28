@@ -8,6 +8,10 @@ COMPLETED:
   Orchestrator interface (local + Lyzr stub); API bearer auth + CORS; pending-reply timeout/cancel/which-order;
   group fund + overhead rows; reference photo; daily check; proportional price override; config for all
   tunables; all-time account total; delay notes; API as_of; lang required. 156 tests pass, 1 skipped.
+- 2026-11-28 Channel (Nithin, branch channel): docs/CHANNEL_PLAN.md; Phase 0 spikes in channel/spikes (Bhashini POST +
+  MeitY pipelineId confirmed, chains must be one-directional; real runs wait on keys); Phase 1 text bot:
+  channel/telegram.py (httpx Bot API), channel/bot.py (/join, text, buttons, deliver, photo -> approve_photo,
+  voice -> "please type"), channel/tests (14, incl. demo replay + privacy). Offline: no Bhashini yet.
 IN PROGRESS:
 - (none)
 NEXT:
