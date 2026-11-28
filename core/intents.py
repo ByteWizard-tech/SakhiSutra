@@ -51,14 +51,33 @@ def parse_rules(text: str) -> dict:
     return {"intent": "unknown", "fields": {}}
 
 
-def _valid(d) -> bool:
-    if not isinstance(d, dict) or d.get("intent") not in INTENTS or not isinstance(d.get("fields"), dict):
-        return False
-    f = d["fields"]
-    ints_ok = all(isinstance(f[k], int) and f[k] >= 0 for k in ("quantity", "deadline_days", "pieces") if k in f)
+NUMBER_FIELDS = ("quantity", "deadline_days", "pieces")
+PIECE_ALIASES = ("quantity", "count", "number")  # progress_update: Gemini sometimes names the count differently
+
+
+def _normalize(d) -> dict | None:
+    """Gemini's reply -> {"intent", "fields"} or None (then the rules answer). Lenient on shape, strict on numbers:
+    a missing "fields" is {}, count aliases are mapped, but non-integer or negative numbers are rejected."""
+    if not isinstance(d, dict) or d.get("intent") not in INTENTS:
+        return None
+    f = d.get("fields", {})
+    if f is None:
+        f = {}
+    if not isinstance(f, dict):
+        return None
+    f = dict(f)
+    if d["intent"] == "progress_update" and "pieces" not in f:
+        alias = next((k for k in PIECE_ALIASES if k in f), None)
+        if alias:
+            f["pieces"] = f.pop(alias)
+    if d["intent"] == "new_order" and "quantity" not in f and "pieces" in f:
+        f["quantity"] = f.pop("pieces")
+    for k in NUMBER_FIELDS + ("count", "number"):
+        if k in f and (isinstance(f[k], bool) or not isinstance(f[k], int) or f[k] < 0):
+            return None
     if d["intent"] == "new_order" and not {"quantity", "deadline_days"} <= f.keys():
-        return False
-    return ints_ok
+        return None
+    return {"intent": d["intent"], "fields": f}
 
 
 def parse_intent(text: str) -> dict:
@@ -66,8 +85,8 @@ def parse_intent(text: str) -> dict:
     if raw:
         try:
             d = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
-            if _valid(d):
-                return {**d, "source": "gemini"}
+            if norm := _normalize(d):
+                return {**norm, "source": "gemini"}
         except json.JSONDecodeError:
             pass
     return {**parse_rules(text), "source": "rules"}
