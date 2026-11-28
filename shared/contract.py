@@ -64,3 +64,7 @@ class CoreAPI(Protocol):
 
     def member_lang(self, member_id: str) -> str:
         """Language code for this member's messages ("kn", "hi", "en"); falls back to her group's language."""
+
+    def set_member_lang(self, member_id: str, lang: str) -> OutboundMessage:
+        """Channel's `/lang hi`. Allowed codes: core.config.SUPPORTED_LANGS (kn, hi, en). Writes the member's language
+        and a `lang_changed` ledger row; the reply confirms in plain text, or lists the options for a bad code."""

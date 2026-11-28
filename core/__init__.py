@@ -29,3 +29,8 @@ def telegram_for_member(member_id, store=None):
 def member_lang(member_id, store=None):
     from core.identity import member_lang as f
     return f(member_id, store)
+
+
+def set_member_lang(member_id, lang, store=None):
+    from core.identity import set_member_lang as f
+    return f(member_id, lang, store)

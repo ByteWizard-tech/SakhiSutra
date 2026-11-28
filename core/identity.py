@@ -54,3 +54,33 @@ def member_lang(member_id: str, store: Store | None = None) -> str:
         return config.DEFAULT_LANG
     group = store.get("groups", m["group_id"]) or {}
     return m.get("lang") or group.get("lang") or config.DEFAULT_LANG
+
+
+def set_member_lang(member_id: str, lang: str, store: Store | None = None) -> OutboundMessage:
+    """Channel's `/lang hi`. Writes members.lang and a lang_changed ledger row; replies in plain text."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from core import config, ledger
+    from core.orchestrator import _lock
+    with _lock:
+        store = _store(store)
+        m = store.get("members", member_id)
+        if not m:
+            return msg(member_id, "You are not registered in this group. Please ask your leader.")
+        code = (lang or "").strip().lower()
+        options = ", ".join(f"{c} ({name})" for c, name in config.SUPPORTED_LANGS.items())
+        if code not in config.SUPPORTED_LANGS:
+            return msg(member_id, f"Sorry, that language is not available. Choose one of: {options}. "
+                                  f"For example: /lang hi")
+        name = config.SUPPORTED_LANGS[code]
+        if m.get("lang") == code:
+            return msg(member_id, f"Your language is already {name}.")
+        old = m.get("lang")
+        with store.transaction():
+            m["lang"] = code
+            store.put("members", m)
+            ledger.record(store, ts=datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(), group_id=m["group_id"],
+                          event_type="lang_changed", entity_id=member_id, member_id=member_id,
+                          payload={"from": old, "to": code})
+        return msg(member_id, f"Done. Your messages will now be in {name}.")

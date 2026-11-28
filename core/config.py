@@ -24,6 +24,7 @@ VISION_REASON_MAX_CHARS = _num("VISION_REASON_MAX_CHARS", 300)  # PLACEHOLDER: k
 PENDING_REPLY_TIMEOUT_MIN = _num("PENDING_REPLY_TIMEOUT_MIN", 30)  # PLACEHOLDER: NOT DECIDED
 CANCEL_WORDS = ("cancel", "ರದ್ದು", "रद्द")
 REFERENCE_PHOTO_URL = os.getenv("REFERENCE_PHOTO_URL", "")  # PLACEHOLDER: the group's agreed reference piece
+SUPPORTED_LANGS = {"kn": "Kannada", "hi": "Hindi", "en": "English"}  # /lang codes Channel can set
 DEFAULT_LANG = os.getenv("DEFAULT_LANG", "kn")  # used only for an unknown member
 APPROVAL_RULE = os.getenv("APPROVAL_RULE", "majority")  # majority (leader + more than half of members) | leader
 STORE = os.getenv("STORE", "sqlite")  # sqlite | memory | supabase
