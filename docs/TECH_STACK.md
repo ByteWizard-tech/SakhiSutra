@@ -33,7 +33,7 @@ Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dum
 
 | Service | Use | Env var |
 |---|---|---|
-| Gemini API free tier | model `gemini-2.5-flash` (text and vision). The model name is a config value: `GEMINI_MODEL`. | `GEMINI_API_KEY` |
+| Gemini API free tier | model `gemini-3.5-flash-lite` (text and vision). The model name is a config value: `GEMINI_MODEL`. Tested 28 Nov 2026 with a new key: `gemini-2.5-flash` returns 404 ("no longer available to new users"), `3.7-flash`/`3.8-flash` hit the 10 s deadline (504), `3.5-flash` was overloaded (503), and `3.5-flash-lite` answered in about 1.4 s. | `GEMINI_API_KEY` |
 | Supabase free tier | Postgres plus storage | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
 | Lyzr | not called yet; `LyzrOrchestrator` is a stub (see AGENTS_ARCHITECTURE.md) | `LYZR_API_KEY` |
 
@@ -60,7 +60,7 @@ Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dum
 | `ORCHESTRATOR` | `local` | `local` or `lyzr` (stub; needs `LYZR_API_KEY`) |
 | `DASHBOARD_TOKEN` | empty | leader's API bearer token; empty = API refuses everyone |
 | `DASHBOARD_ORIGINS` | empty | CORS origins, comma-separated |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | swappable |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | swappable |
 | `GEMINI_TIMEOUT_S` | 10 | per Gemini call |
 | `PHOTO_DOWNLOAD_TIMEOUT_S` | 20 | Check agent image download |
 
