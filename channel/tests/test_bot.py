@@ -126,3 +126,29 @@ def test_demo_replay_delivers_only_to_linked_phones_and_keeps_privacy():
     lakshmi_text = " ".join(t for _, t, _ in tg.to(LAKSHMI))
     assert "₹3,600" in lakshmi_text
     assert not [n for n in NAMES if n != "Lakshmi" and n in lakshmi_text]  # never another member's record
+
+
+def test_daily_check_runs_once_a_day_from_nine(monkeypatch):
+    from datetime import datetime
+    calls = []
+    monkeypatch.setattr(core, "run_daily_check", lambda gid, on: calls.append((gid, on.isoformat())) or [])
+    at = lambda d, h: datetime(2026, 12, d, h, 5, tzinfo=bot.IST)
+    last = bot.daily_check(FakeTG(), at(9, 8), None)        # before 09:00: nothing
+    last = bot.daily_check(FakeTG(), at(9, 9), last)        # 09:05: runs
+    last = bot.daily_check(FakeTG(), at(9, 17), last)       # same day: not again
+    bot.daily_check(FakeTG(), at(10, 9), last)              # next day: runs
+    assert calls == [("g_sakhi_01", "2026-12-09"), ("g_sakhi_01", "2026-12-10")]
+
+
+def test_daily_check_warns_leader_about_silent_members():
+    from datetime import datetime
+    tg = FakeTG()
+    join(tg, SAVITHA, "m_savitha")
+    for u in (message(SAVITHA, "500 cotton kurtas, delivery in 20 days"), tap(SAVITHA, "approve_quote:o_1"),
+              tap(SAVITHA, "approve_split:o_1")):
+        bot.handle_update(tg, u)
+    before = len(tg.sent)
+    bot.daily_check(tg, datetime(2026, 12, 9, 9, 0, tzinfo=bot.IST), None)  # 6 of 12 days in, nobody reported
+    new = tg.sent[before:]
+    assert new and all(c == SAVITHA for c, _, _ in new)
+    assert any("behind" in t for _, t, _ in new)

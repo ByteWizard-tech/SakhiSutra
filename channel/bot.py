@@ -23,6 +23,7 @@ IST = ZoneInfo("Asia/Kolkata")
 DEFAULT_LANG = os.getenv("CHANNEL_DEFAULT_LANG") or "kn"
 JOIN_HELP = "Welcome to SakhiSutra. Please send /join followed by your 4-digit code, for example: /join 1234"
 VOICE_LATER = "Voice notes are not ready yet. Please type your message."
+DAILY_CHECK_HOUR = 9  # IST; APP_FLOW "Daily check" suggests 09:00
 log = logging.getLogger("sakhisutra.channel")
 
 
@@ -81,6 +82,16 @@ def handle_update(tg: Telegram, update: dict) -> None:
     deliver(tg, core.handle_event(ev))
 
 
+def daily_check(tg: Telegram, now: datetime, last_run):
+    """From DAILY_CHECK_HOUR IST, once per day: Track every group's members (incl. silent ones). Returns the run date."""
+    # shortcut: last run kept in memory, so a restart after 09:00 runs it again that day; persist it if that bothers leaders
+    if now.hour < DAILY_CHECK_HOUR or last_run == now.date():
+        return last_run
+    for g in default_store().find("groups"):
+        deliver(tg, core.run_daily_check(g["group_id"], now.date()))
+    return now.date()
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx logs request URLs, which contain the bot token
@@ -88,8 +99,13 @@ def main() -> None:
     tg = Telegram(token)
     me = tg.call("getMe") or sys.exit("Telegram refused the token (or no network).")
     log.info("running as @%s", me["username"])
-    offset = None
+    offset, last_check = None, None
     while True:
+        try:
+            last_check = daily_check(tg, datetime.now(IST), last_check)
+        except Exception:
+            log.exception("daily check failed")
+            last_check = datetime.now(IST).date()  # don't retry every poll
         updates = tg.updates(offset)
         if updates is None:  # network error: wait and poll again
             time.sleep(2)

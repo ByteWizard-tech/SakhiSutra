@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SakhiSutra leader dashboard</title>
+<meta name="description" content="The SHG leader's view of orders, members' progress, quality checks and the tamper-evident ledger.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono&family=Hanken+Grotesk:wght@400;500;600&family=Libre+Caslon+Display&display=swap">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="bar">
+  <div class="container">
+    <div class="bar-left"><span class="wordmark">SakhiSutra</span><span class="bar-group" id="group-name">Leader dashboard</span></div>
+    <button class="link" id="signout" type="button" hidden>Sign out</button>
+  </div>
+</header>
+
+<main class="container">
+  <noscript><p>This dashboard needs JavaScript to load the group’s orders and ledger.</p></noscript>
+
+  <section class="signin" id="signin" hidden aria-labelledby="signin-title">
+    <h1 id="signin-title">Leader dashboard</h1>
+    <p>Enter the leader key to see the group’s orders, members’ progress and the ledger. It is the <code>DASHBOARD_TOKEN</code> the API was started with.</p>
+    <form id="signin-form">
+      <label for="key">Leader key</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <p class="alert" id="signin-error" role="alert" hidden></p>
+      <div><button class="btn" type="submit">Open dashboard</button></div>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <div class="tabs" id="tabs" hidden></div>
+    <div class="grid">
+      <section class="region span-12" id="summary" aria-live="polite"></section>
+      <section class="region span-8" id="progress" aria-labelledby="progress-title">
+        <div class="region-head"><h2 id="progress-title">Members' progress</h2><span class="muted" id="progress-asof"></span></div>
+        <div id="progress-body"></div>
+      </section>
+      <section class="region span-4" id="flags" aria-labelledby="flags-title">
+        <h2 id="flags-title">Quality checks</h2>
+        <div id="flags-body"></div>
+      </section>
+      <section class="region span-12" id="ledger" aria-labelledby="ledger-title">
+        <div class="region-head"><h2 id="ledger-title">Ledger</h2><span class="muted">Every row carries its own hash and the hash of the row before it.</span></div>
+        <div id="ledger-body"></div>
+      </section>
+    </div>
+    <p class="note">Pricing figures are illustrative sample costs.</p>
+  </div>
+</main>
+
+<script>
+// The Core API (DASHBOARD_TOKEN=... uvicorn core.api:app). Fixed here, never taken from the URL: the key is sent to it.
+const API = `http://${location.hostname || "127.0.0.1"}:8000`;
+const GROUP = "g_sakhi_01";
+const REFRESH_MS = 20000;
+const LEDGER_SHOWN = 15;
+
+const $ = (id) => document.getElementById(id);
+// Builds DOM nodes; text always goes in as text, never as HTML (names and reasons come from members and the LLM).
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  n.append(...kids.flat().filter((k) => k != null && k !== false).map((k) => (k instanceof Node ? k : String(k))));
+  return n;
+}
+const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+const day = (iso) => new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const when = (ts) => new Date(ts).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+const titleId = (mid) => (mid || "").replace(/^m_/, "").replace(/^\w/, (c) => c.toUpperCase());
+
+const STATUS = {
+  draft: "Quote waiting for the leader's approval",
+  quote_approved: "Quote approved, split being prepared",
+  split_proposed: "Split waiting for the leader's approval",
+  split_approved: "In production",
+  in_production: "In production",
+  delivered: "Delivered, payout being prepared",
+  payout_proposed: "Payout waiting for the group's approval",
+  paid: "Paid",
+};
+const FLAG = { open: "Open, the group decides", accepted: "Accepted", rejected_by_group: "Not counted, group rejected" };
+
+let token = sessionStorage.getItem("sakhisutra_key") || "";
+const params = new URL(location.href).searchParams;
+let selected = params.get("order");
+const asOf = /^\d{4}-\d{2}-\d{2}$/.test(params.get("as_of") || "") ? params.get("as_of") : ""; // demo rehearsals: ?as_of=2026-12-09
+let names = {};
+let showAllLedger = false;
+let timer = null;
+
+class AuthError extends Error {}
+
+async function api(path) {
+  const r = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
+  if (r.status === 401) throw new AuthError();
+  if (!r.ok) throw new Error(`The API answered ${r.status} for ${path}.`);
+  return r.json();
+}
+
+function show(signedIn) {
+  $("signin").hidden = signedIn;
+  $("app").hidden = !signedIn;
+  $("signout").hidden = !signedIn;
+}
+
+function signOut(message) {
+  token = "";
+  sessionStorage.removeItem("sakhisutra_key");
+  clearInterval(timer);
+  show(false);
+  $("signin-error").hidden = !message;
+  $("signin-error").textContent = message || "";
+  $("key").setAttribute("aria-invalid", message ? "true" : "false");
+  $("key").focus();
+}
+
+const skeleton = (rows) => el("div", { class: "skeleton", "aria-label": "Loading" }, Array.from({ length: rows }, () => el("span")));
+const fill = (id, ...nodes) => $(id).replaceChildren(...nodes);
+
+function loading() {
+  regions(true);
+  fill("summary", skeleton(3));
+  fill("progress-body", skeleton(6));
+  fill("flags-body", skeleton(3));
+  fill("ledger-body", skeleton(6));
+}
+
+function failed(err) {
+  const box = el("div", { class: "error", role: "alert" },
+    el("p", {}, el("strong", {}, "Could not load the group's data. ")),
+    el("p", {}, err instanceof TypeError
+      ? ["The API at ", el("code", {}, API), " did not answer. Start it with ", el("code", {}, "uvicorn core.api:app"), " and add this page's address to DASHBOARD_ORIGINS."]
+      : err.message),
+    el("button", { class: "btn", type: "button", onclick: () => load(true) }, "Try again"));
+  fill("summary", box);
+  regions(false);
+}
+const regions = (on) => ["progress", "flags", "ledger"].forEach((id) => { $(id).hidden = !on; });
+
+function tabs(orders, current) {
+  $("tabs").hidden = orders.length < 2;
+  fill("tabs", ...orders.map((o) => el("button", {
+    class: "tab", type: "button", "aria-pressed": String(o.order_id === current.order_id),
+    onclick: () => { selected = o.order_id; params.set("order", o.order_id); history.replaceState(null, "", `?${params}`); load(true); },
+  }, `${o.quantity} ${o.product}`)));
+}
+
+function summary(o) {
+  const price = o.quoted_price_per_piece;
+  const spec = (label, value) => el("div", {}, el("dt", {}, label), el("dd", {}, value));
+  fill("summary", el("div", { class: "summary" },
+    el("div", {},
+      el("h1", {}, `${o.quantity} ${o.product}`),
+      el("p", { class: "status" }, STATUS[o.status] || o.status, o.delivered_at ? ` on ${day(o.delivered_at)}` : ""),
+      el("dl", { class: "specs" },
+        spec("Price a piece", price ? inr(price) : "Not set"),
+        spec("Deadline", day(o.deadline)),
+        spec("Group fund", inr(o.group_fund || 0)),
+        spec("Overhead reserved", inr(o.overhead_reserved || 0)))),
+    price ? el("div", { class: "figure-block" },
+      el("p", { class: "figure num" }, inr(price * o.quantity)),
+      el("p", { class: "muted" }, `Quote for ${o.quantity} at ${inr(price)} a piece`)) : null));
+}
+
+function progress(rows, order) {
+  if (!rows.length) {
+    $("progress-asof").textContent = "";
+    return fill("progress-body", el("div", { class: "empty" },
+      el("p", {}, "No pieces are assigned yet."),
+      el("p", { class: "muted" }, "When the leader approves the split in the bot, each member's share and progress appear here.")));
+  }
+  const finished = ["delivered", "payout_proposed", "paid"].includes(order.status);
+  $("progress-asof").textContent = finished ? "" : `Expected counts as of ${day(rows[0].as_of)}`;
+  const pct = (n, of) => `${Math.min(100, of ? (n / of) * 100 : 0).toFixed(1)}%`;
+  fill("progress-body", el("div", { class: "table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, ["Member", "Assigned", "Reported", "Accepted", finished ? null : "Expected", "Progress", "State"]
+      .filter(Boolean).map((h) => el("th", { scope: "col", class: ["Member", "Progress", "State"].includes(h) ? null : "num" }, h)))),
+    el("tbody", {}, rows.map((r) => {
+      const expected = Math.round(r.expected);
+      const state = finished ? (r.reported >= r.assigned ? "Done" : "Short") : r.behind ? `Behind, ${r.reported} of ${expected} expected` : "On track";
+      return el("tr", { class: r.behind ? "behind" : null },
+        el("td", {}, r.name),
+        el("td", { class: "num" }, r.assigned),
+        el("td", { class: "num" }, r.reported),
+        el("td", { class: "num" }, r.accepted),
+        finished ? null : el("td", { class: "num" }, expected),
+        el("td", {}, el("div", { class: "track", role: "img", "aria-label": `${r.reported} of ${r.assigned} reported, ${expected} expected by now`,
+          style: `--done:${pct(r.reported, r.assigned)};--expected:${pct(expected, r.assigned)}` },
+          el("span", { class: "done" }), finished ? null : el("span", { class: "expected" }))),
+        el("td", { class: r.behind && !finished ? "state-behind" : "state-ok" }, state));
+    })))));
+}
+
+function flags(rows) {
+  if (!rows.length) {
+    return fill("flags-body", el("div", { class: "empty" },
+      el("p", {}, "No checks raised."),
+      el("p", { class: "muted" }, "When a member's photo looks different from the reference piece, it appears here for the group to decide.")));
+  }
+  fill("flags-body", el("div", { class: "table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Member"), el("th", { scope: "col", class: "num" }, "Pieces"), el("th", { scope: "col" }, "Reason and state"))),
+    el("tbody", {}, rows.map((f) => el("tr", {},
+      el("td", {}, names[f.member_id] || titleId(f.member_id)),
+      el("td", { class: "num" }, f.pieces),
+      el("td", {}, el("p", {}, f.reason), el("p", { class: f.status === "open" ? "state-behind" : "muted" }, FLAG[f.status] || f.status))))))));
+}
+
+function describe(r) {
+  const p = r.payload || {}, who = names[r.member_id] || titleId(r.member_id), n = (id) => names[id] || titleId(id);
+  const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  switch (r.event_type) {
+    case "quote_proposed": return `Fair price ${inr(p.fair)} a piece proposed for ${p.quantity}`;
+    case "quote_approved": return `${who} approved the quote, ${inr(p.total)}`;
+    case "split_proposed": return `Split proposed across ${Object.keys(p.shares || {}).length} members`;
+    case "split_approved": return `${who} approved the split`;
+    case "assigned": return `${who}: ${p.pieces} pieces, due ${day(p.due_date)}`;
+    case "units_produced": return `${who} reported ${p.pieces} pieces`;
+    case "delay_reported": return `${who} reported a delay`;
+    case "reallocated": return `${p.pieces} pieces moved from ${n(p.from)} to ${n(p.to)}`;
+    case "flag_raised": return `Check raised for ${who}, ${p.pieces} pieces`;
+    case "flag_resolved": return `Check for ${who} ${p.status === "accepted" ? "accepted" : "rejected by the group"}`;
+    case "reference_set": return "Reference piece set";
+    case "units_accepted": return `${who}: ${p.pieces} pieces accepted`;
+    case "delivered": return `Delivered on ${day(p.delivered_at)}${p.on_time ? ", on time" : ", late"}`;
+    case "payout_proposed": return `Payout proposed, ${inr(sum(p.shares))} in total`;
+    case "payout_vote": return `${who} approved the payout`;
+    case "payout_query": return `${who} queried the payout`;
+    case "payout_approved": return `Payout approved, ${inr(sum(p.shares))}`;
+    case "payout_paid": return `${who} paid ${inr(p.amount)} (${p.accepted} × ${inr(p.rate)})`;
+    case "group_fund": return `Group fund ${inr(p.amount)} (${p.pieces} × ${inr(p.margin_per_piece)})`;
+    case "overhead_reserved": return `Overhead reserved ${inr(p.amount)} (${p.pieces} × ${inr(p.overhead_per_piece)})`;
+    default: return r.event_type.replace(/_/g, " ");
+  }
+}
+
+function ledger(data) {
+  const rows = [...data.rows].reverse(); // newest first; each row's "links to" is the hash of the row below it
+  const badge = data.chain_verified
+    ? el("p", { class: "chain" }, el("strong", {}, "Chain verified. "), `All ${data.rows.length} rows link to the row before them, so no row was changed after it was written.`)
+    : el("p", { class: "chain broken", role: "alert" }, el("strong", {}, `Chain broken at row ${data.first_bad_seq}. `), "A row was changed or removed after it was written.");
+  if (!rows.length) return fill("ledger-body", badge, el("div", { class: "empty" }, el("p", {}, "No ledger rows yet. The first row is written when the leader sends an order.")));
+  const shown = showAllLedger ? rows : rows.slice(0, LEDGER_SHOWN);
+  fill("ledger-body", badge, el("div", { class: "table-wrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", { scope: "col", class: "num" }, "Row"), el("th", { scope: "col" }, "When"), el("th", { scope: "col" }, "What happened"),
+      el("th", { scope: "col" }, "Hash"), el("th", { scope: "col" }, "Links to"))),
+    el("tbody", {}, shown.map((r) => el("tr", { class: r.seq === data.first_bad_seq ? "behind" : null },
+      el("td", { class: "num" }, r.seq),
+      el("td", {}, when(r.ts)),
+      el("td", {}, describe(r)),
+      el("td", { class: "hash", title: r.hash }, r.hash.slice(0, 10)),
+      el("td", { class: "hash", title: r.prev_hash }, r.prev_hash.slice(0, 10))))))),
+    rows.length > LEDGER_SHOWN ? el("button", { class: "link", type: "button", "aria-expanded": String(showAllLedger),
+      onclick: () => { showAllLedger = !showAllLedger; ledger(data); } }, showAllLedger ? "Show the latest rows only" : `Show all ${rows.length} rows`) : null);
+}
+
+async function load(initial) {
+  if (initial) loading();
+  try {
+    const [orders, chain] = await Promise.all([api(`/api/groups/${GROUP}/orders`), api(`/api/groups/${GROUP}/ledger`)]);
+    const current = orders.find((o) => o.order_id === selected) || orders.at(-1);
+    if (!current) {
+      $("tabs").hidden = true;
+      fill("summary", el("div", { class: "empty" }, el("p", {}, "No orders yet."),
+        el("p", { class: "muted" }, "When the leader sends an order to the bot, for example \"500 cotton kurtas, delivery in 20 days\", it appears here.")));
+      progress([], {}); flags([]); ledger(chain);
+      return;
+    }
+    const [prog, flagRows] = await Promise.all([api(`/api/orders/${current.order_id}/progress${asOf ? `?as_of=${asOf}` : ""}`), api(`/api/orders/${current.order_id}/flags`)]);
+    prog.forEach((r) => { names[r.member_id] = r.name; });
+    tabs(orders, current); summary(current); progress(prog, current); flags(flagRows); ledger(chain);
+  } catch (err) {
+    if (err instanceof AuthError) return signOut("That key was not accepted. Please check it and try again.");
+    if (initial) failed(err); // a failed background refresh keeps the last good view
+  }
+}
+
+function start() {
+  show(true);
+  load(true);
+  clearInterval(timer);
+  timer = setInterval(() => load(false), REFRESH_MS);
+}
+
+$("signin-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  token = $("key").value.trim();
+  sessionStorage.setItem("sakhisutra_key", token);
+  $("key").value = "";
+  start();
+});
+$("signout").addEventListener("click", () => signOut());
+
+if (token) start(); else signOut();
+</script>
+</body>
+</html>

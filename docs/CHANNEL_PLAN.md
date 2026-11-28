@@ -129,6 +129,14 @@ python -m core.db init
 python -m channel.bot
 ```
 
+Dashboard (two more terminals; same `.env`, so the API reads the bot's database):
+```
+$env:DASHBOARD_TOKEN = "<leader key>"; $env:DASHBOARD_ORIGINS = "http://localhost:8501"; python -m uvicorn core.api:app --port 8000
+python -m http.server 8501 --bind localhost -d dashboard
+```
+Open http://localhost:8501 and enter the leader key. Rehearse on the full demo instead:
+`python -m core.cli demo/demo_order.json --sqlite data/demo.db`, then start the API with `$env:SQLITE_PATH = "data/demo.db"`.
+
 ## 5. Open items to agree with Omesh (shared files, change only by agreement)
 
 1. **Windows:** `zoneinfo` needs `tzdata` on Windows (not in `requirements.txt`); CLI prints `→ ₹ ✓` and crash on the
