@@ -37,3 +37,14 @@ def test_new_order_pieces_maps_to_quantity():
 ])
 def test_still_rejects_bad_numbers_and_shapes(bad):
     assert _normalize(bad) is None
+
+
+def test_prompt_spells_out_each_schema():
+    from core.intents import PROMPT
+    p = PROMPT.format(text="500 kurtas in 3 weeks")
+    assert "'500 kurtas in 3 weeks'" in p and "JSON object only" in p
+    for line in ('{"intent": "new_order", "fields": {"quantity": 500, "deadline_days": 20',
+                 '{"intent": "progress_update", "fields": {"pieces": 10, "delayed": true}}',
+                 '{"intent": "account_query", "fields": {}}',
+                 '{"intent": "unknown", "fields": {}}'):
+        assert line in p

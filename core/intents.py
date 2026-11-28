@@ -6,10 +6,23 @@ from core import llm
 
 INTENTS = {"new_order", "progress_update", "account_query", "unknown"}
 
-PROMPT = """Classify this message from a women's self-help group chat. Reply with JSON only:
-{{"intent": "new_order"|"progress_update"|"account_query"|"unknown",
- "fields": {{"product": str, "quantity": int, "deadline_days": int, "pieces": int, "delayed": bool}}}}
-Include only the fields you find. Message: {text!r}"""
+PROMPT = """You classify one message from a women's self-help group chat about bulk orders (e.g. kurtas, bags).
+The message may be English, Kannada or Hindi, in any script. Reply with ONE JSON object only: no prose, no code fence.
+Use exactly one of these four shapes. Numbers are integers. Leave out a field you cannot find.
+
+1. new_order: the leader announces an order. Fields: quantity (pieces ordered), deadline_days (days; 1 week = 7),
+   product (optional).
+   Example: "500 cotton kurtas, delivery in 20 days" ->
+   {{"intent": "new_order", "fields": {{"quantity": 500, "deadline_days": 20, "product": "cotton kurtas"}}}}
+2. progress_update: a member reports work done or a delay. Fields: pieces (finished now), delayed (true/false).
+   Example: "I finished 10 kurtas but my machine broke" ->
+   {{"intent": "progress_update", "fields": {{"pieces": 10, "delayed": true}}}}
+3. account_query: a member asks about her own earnings, payment or pieces submitted. Fields: none.
+   Example: "How much have I earned?" -> {{"intent": "account_query", "fields": {{}}}}
+4. unknown: anything else. Fields: none.
+   Example: "hello" -> {{"intent": "unknown", "fields": {{}}}}
+
+Message: {text!r}"""
 
 
 _UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
