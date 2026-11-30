@@ -25,7 +25,7 @@ and a read-only FastAPI for the leader dashboard.
 | Topic | Decision |
 |---|---|
 | LLM | **Gemini free tier** (text and vision), behind `core/llm.py` |
-| Orchestration | **Plain Python router** (`LocalOrchestrator`, default) plus five agent modules with explicit hand-offs. `LyzrOrchestrator` (`ORCHESTRATOR=lyzr`) is a **stub**: it would replace only intent understanding; no Lyzr call is made yet. See `AGENTS_ARCHITECTURE.md`. |
+| Orchestration | **Plain Python router** (`LocalOrchestrator`, default) plus five agent modules with explicit hand-offs. `LyzrOrchestrator` (`ORCHESTRATOR=lyzr`) replaces only intent understanding (`core/lyzr.py`, falls back to the local parser on any failure); never run live yet. See `AGENTS_ARCHITECTURE.md`. |
 | Payout approval | **Majority** (default, `APPROVAL_RULE=majority`): the leader **and** more than half of the group's members (leader + 7 members of 12; the leader is not counted in the 7) must tap Approve. Any member can tap Query to pause it. `APPROVAL_RULE=leader` (leader alone) still works. Changed 27 Nov 2026 from leader-only. |
 | Money maths | Plain Python only, never the LLM. Integer rupees. |
 | Offline mode | With no `GEMINI_API_KEY`, the orchestrator uses a deterministic rule-based parser and template explanations. The CLI demo and all tests run this way. |

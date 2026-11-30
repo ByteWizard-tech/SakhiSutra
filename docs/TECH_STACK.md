@@ -36,7 +36,7 @@ Standard library only for: hashing (`hashlib.sha256`), canonical JSON (`json.dum
 | Gemini API free tier | model `gemini-3.5-flash-lite` (text and vision). Models come from `GEMINI_MODELS` (ordered; falls back to the next on 429/503/504/overload/timeout). Tested 28 Nov 2026 with a new key: `gemini-2.5-flash` returns 404 ("no longer available to new users"), `3.7-flash`/`3.8-flash` hit the 10 s deadline (504), `3.5-flash` was overloaded (503), and `3.5-flash-lite` answered in about 1.4 s. | `GEMINI_API_KEY` |
 | Supabase free tier | Postgres plus storage | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` |
 | Sarvam AI (Channel only) | speech-to-text, translation, text-to-speech for Kannada/Hindi (replaces Bhashini, dropped 30 Nov 2026). **Not free forever:** ₹100 free credits, then paid usage. So tests never call it, and Channel caches spoken replies (same text + language → reuse the audio). Core never imports it. | `SARVAM_API_KEY` |
-| Lyzr | not called yet; `LyzrOrchestrator` is a stub (see AGENTS_ARCHITECTURE.md) | `LYZR_API_KEY` |
+| Lyzr Agent API | `ORCHESTRATOR=lyzr`: intent understanding only, over plain `httpx` (no Lyzr SDK, no new package). POST `LYZR_API_URL` (default v3 inference chat) with `x-api-key`; any failure or 10 s timeout falls back to the local parser. **Never called live yet** (`python -m core.lyzr_check` once credits arrive). | `LYZR_API_KEY`, `LYZR_AGENT_ID` |
 
 ## Config (`core/config.py`, env with defaults)
 
