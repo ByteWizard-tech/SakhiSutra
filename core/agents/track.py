@@ -74,7 +74,7 @@ def _delay_note(ctx, order, a, done, f):
     ctx.log("delay_reported", a["assignment_id"], {"note": note, "done": done}, ctx.mid)
     out = [ctx.reply("Noted. I have told your leader about the delay.", speak=True),
            msg(ctx.leader_id(), f"{ctx.member['name']} reported a delay: \"{note}\". "
-                                f"Pieces unchanged: {done} of {a['pieces']} done.")]
+                                f"Pieces unchanged: {done} of {a['pieces']} done.", speak=True)]
     return out + check_member(ctx, order, ctx.member, a, done, True)
 
 
@@ -103,12 +103,12 @@ def check_member(ctx, order, member, a, done, delayed, on: date | None = None):
     why = "she reported a delay" if delayed else f"{done} of {exp} expected by now"
     leader = ctx.leader_id()
     if not helper:
-        return [msg(leader, f"{member['name']} is behind ({why}). No one has {move} pieces of spare capacity.")]
+        return [msg(leader, f"{member['name']} is behind ({why}). No one has {move} pieces of spare capacity.", speak=True)]
     rid = f"r_{store.next_id('r')}"
     store.put("reallocations", {"realloc_id": rid, "order_id": order["order_id"], "from_member_id": member["member_id"],
                                 "to_member_id": helper["member_id"], "pieces": move, "status": "proposed"})
     return [msg(leader, f"{member['name']} is behind: {done} done, {why}. Move {move} {order['product']}"
-                f" to {helper['name']} (spare capacity {helper['spare']})?",
+                f" to {helper['name']} (spare capacity {helper['spare']})?", speak=True,
                 buttons=[("Accept", f"accept_reallocation:{rid}"), ("Reject", f"reject_reallocation:{rid}")])]
 
 

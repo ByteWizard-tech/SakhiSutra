@@ -44,7 +44,7 @@ def handle(ctx, action, target=None, fields=None):
 
 
 def _quote_msg(ctx, oid, text):
-    return ctx.reply(text, buttons=[("Approve", f"approve_quote:{oid}"), ("Change", f"change_quote:{oid}")])
+    return ctx.reply(text, speak=True, buttons=[("Approve", f"approve_quote:{oid}"), ("Change", f"change_quote:{oid}")])
 
 
 def _new_order(ctx, _, f):

@@ -63,7 +63,7 @@ def propose(ctx, order, fixed=None):
             f" Split by each member's daily capacity over {days} working days.\n{lines}"
             + capacity_note(order["quantity"], members, days))
     oid = order["order_id"]
-    return [ctx.reply(text, buttons=[("Approve", f"approve_split:{oid}"), ("Change", f"change_split:{oid}")])]
+    return [ctx.reply(text, speak=True, buttons=[("Approve", f"approve_split:{oid}"), ("Change", f"change_split:{oid}")])]
 
 
 def _override(ctx, order):
