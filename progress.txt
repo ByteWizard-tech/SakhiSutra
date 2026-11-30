@@ -16,17 +16,30 @@ COMPLETED:
   dashboard (orders, progress with behind + expected line, checks, ledger chain with verified/broken badge;
   loading/empty/error states); checked in a browser against the live API, including a tampered row.
   Branch channel pushed to GitHub (28 Nov).
+- 2026-11-28 Gemini live: client-closed fix, model gemini-3.5-flash-lite; Channel §5 items (tzdata, UTF-8 CLIs,
+  telegram_for_member/member_lang, set_member_lang, .env.example); 29-30 Nov Gemini format fixes (lenient
+  normalize, per-intent schema, GEMINI_MODELS fallback, temperature 0, mocked bad replies, llm_check --pace).
+  3 paced live llm_check runs: 45/45 correct. core merged to main (6e9ade3, 30 Nov).
+- 2026-11-30 Bhashini dropped for Sarvam AI (docs, .env.example; test: core imports nothing speech/channel)
+- 2026-11-30 Photo URLs https only, Telegram file URLs refused; REFERENCE_PHOTO_URL validated; core.vision_check
+- 2026-11-30 python -m app (API + dashboard at / + bot thread, one store), open /healthz, Dockerfile, docs/DEPLOY.md
+- 2026-11-30 Lyzr adapter (core/lyzr.py, intent only, local fallback) + core.lyzr_check; mocked tests only
+- 2026-11-30 core.reset_demo, core.preflight. 274 tests pass, 1 skipped.
 IN PROGRESS:
-- (none)
+- PR core -> main (Channel §5 + Gemini fixes + 30 Nov tasks), waiting on Nithin's review
 NEXT:
-- Nithin: confirm contract changes (lang required, query_payout, register_member(tg_id, join_code)), demo JSON, API paths
-- Run db/schema.sql on a Supabase project; run tests/test_persistence.py::test_supabase_store_roundtrip with keys
-- Get a Gemini key; run python -m core.llm_check; set REFERENCE_PHOTO_URL
-- Checkpoint 1 (5 Dec) with Channel; Checkpoint 2 (12 Dec); submit by 13 Dec 2026
+- Omesh: REFERENCE_PHOTO_URL + SAMPLE_PHOTO_URL (Supabase Storage public URLs) in .env, then python -m core.vision_check
+- Nithin: OK the shared-file changes (Sarvam in .env.example/README, root app.py + Dockerfile, dashboard API base)
+- Pick a host (docs/DEPLOY.md, limits still "check"); build the Docker image (not built yet: no Docker daemon here)
+- LYZR_API_KEY + LYZR_AGENT_ID when credits arrive, then python -m core.lyzr_check --pace 13
+- Before Checkpoint 2 (12 Dec), the video and the finale: python -m core.reset_demo --sqlite data/sakhisutra.db, then python -m core.preflight
+- Checkpoint 1 (5 Dec); Checkpoint 2 (12 Dec); submit by 13 Dec 2026
 KNOWN GAPS:
 - SupabaseStore never run; no transactions over REST (no rollback there); Postgres schema never executed
-- Gemini text + vision never called for real (only mocked)
-- LyzrOrchestrator is a stub that raises NotImplementedError
+- Gemini vision never called for real (only mocked); Gemini free tier is 5 requests/min per model
+- Lyzr never called live; response field ("response") and v2/v3 URL unconfirmed
+- Dashboard API base is http://<host>:8000: breaks behind HTTPS on a host until Nithin's one-line change
+- Dockerfile never built; free-host limits unverified
 - Demo join codes are fixed and public in the repo; real groups need generated codes
 - One DASHBOARD_TOKEN covers all groups
 - Explanations are templates, not LLM-written

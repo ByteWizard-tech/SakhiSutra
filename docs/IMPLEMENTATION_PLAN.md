@@ -1,6 +1,6 @@
 # IMPLEMENTATION_PLAN — Core build order
 
-Each step ends with tests green and a commit on `core`. Merge to `main` at least every two days. Refs: `PRD.md`, `APP_FLOW.md`, `BACKEND_STRUCTURE.md`, `TECH_STACK.md`.
+Each step ends with tests green and a commit on `core`. Merge to `main` at least every two days. **Deadline: submit by 13 Dec 2026** (all dates below work back from it). Refs: `PRD.md`, `APP_FLOW.md`, `BACKEND_STRUCTURE.md`, `TECH_STACK.md`.
 
 ## Phase 0 — Kickoff (28 Nov, with Nithin)
 - 0.1 Agree `shared/contract.py` (BACKEND_STRUCTURE §1) and the button actions (APP_FLOW §3).
@@ -44,6 +44,12 @@ Each step ends with tests green and a commit on `core`. Merge to `main` at least
 - 5.3 Submit by 13 Dec 2026 (the real deadline, not 15 Dec); aim for the afternoon.
 
 Cut order: retries (B) → Hindi → Check vision (manual approve). Never cut: payout approval or My account.
+
+## Phase 7 — Live + deploy prep (28 Nov – 1 Dec 2026)
+- 7.1 Gemini live fixes (done 29 Nov); Sarvam AI replaces Bhashini (docs, 30 Nov).
+- 7.2 Photo URL rule + `core.vision_check` (live run waits on a reference photo URL).
+- 7.3 `python -m app`, `/healthz`, Dockerfile, `docs/DEPLOY.md`; pick a host by 5 Dec (Checkpoint 1).
+- 7.4 Lyzr adapter (live run when credits arrive); `core.reset_demo` + `core.preflight` before 12 Dec, the video and 27 Dec.
 
 ## Phase 6 — Review fixes (27 Nov 2026)
 Items 1–21 of the reviewer's fix list: persistence (SQLite default, Supabase), Telegram identity, robustness,

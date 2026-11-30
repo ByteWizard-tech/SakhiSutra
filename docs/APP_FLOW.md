@@ -83,6 +83,22 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 
 ## For Nithin (Channel integration)
 
+**New on 30 Nov 2026 (affects Channel).**
+- **One process:** `python -m app` runs the Core API, the dashboard (`dashboard/` at `/`, API at `/api/...`) and your
+  `channel.bot.main()` loop in a thread, sharing one store (one `SQLITE_PATH` file). No `TELEGRAM_BOT_TOKEN` = bot
+  off. A bot crash is logged and restarted after 30 s; it never stops the API. Docker: `Dockerfile`, `docs/DEPLOY.md`.
+- **`GET /healthz`** (no auth): `{"ok", "chain_verified", "store"}` for host health probes.
+- **Telegram file URLs are refused:** a photo event whose `photo_url` is not https, or is on `*.telegram.org`, gets
+  "Sorry, I could not use that photo link. Please send the photo again." and nothing is stored. A photo with **no**
+  URL still goes to the leader for review (`approve_photo`). Upload to Supabase Storage and send that public URL.
+- **Sarvam AI** replaces Bhashini for speech-to-text, translation and text-to-speech (`SARVAM_API_KEY`; the
+  `BHASHINI_*` keys are gone from `.env.example`). ₹100 free credits, then paid: tests must never call it, and cache
+  spoken replies. Core still imports nothing speech-related.
+- **`python -m core.reset_demo --sqlite data/sakhisutra.db`** before each demo (stop the app first): backs up the
+  file with a timestamp, reseeds, prints the join codes. `python -m core.preflight` then checks keys and the store.
+- **Dashboard API base (needs your OK):** `index.html` uses `http://<host>:8000`, fine locally with `python -m app`,
+  broken behind a host's HTTPS. Proposed: `location.origin` when served by the app (see `docs/DEPLOY.md`).
+
 **Import.** `from core import handle_event, register_member, member_for_telegram, telegram_for_member, member_lang, set_member_lang, run_daily_check`.
 Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Sarvam AI.
 
