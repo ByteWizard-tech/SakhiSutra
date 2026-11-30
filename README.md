@@ -48,7 +48,7 @@ Any member can ask by voice "How much have I earned?" and hear her own record, i
 Member's phone (WhatsApp / Telegram: voice notes, photos)
         │
         ▼
-Bhashini (speech-to-text, text-to-speech, translation)
+Sarvam AI (speech-to-text, translation, text-to-speech)
         │
         ▼
 Orchestrator agent (Lyzr) ── LLM (Gemini / Groq free tier)
@@ -83,7 +83,8 @@ Every component runs on a free tier for the prototype.
 
 ## Technology
 
-- [Bhashini / ULCA](https://github.com/bhashini-dibd/ulca): Government of India language AI for Indian-language speech and translation
+- [Sarvam AI](https://www.sarvam.ai): Indian-language speech-to-text, translation and text-to-speech (₹100 free credits, then paid; tests never call it, spoken replies are cached)
+- Background research only (not used): [Bhashini / ULCA](https://github.com/bhashini-dibd/ulca), Government of India language AI; we dropped it for Sarvam AI
 - [Lyzr AI](https://www.lyzr.ai): agent orchestration (hackathon credits)
 - [Telegram Bot API](https://core.telegram.org/bots/api): member-facing interface
 - [Supabase](https://supabase.com/docs): database and ledger

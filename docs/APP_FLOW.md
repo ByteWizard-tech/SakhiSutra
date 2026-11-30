@@ -84,7 +84,7 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 ## For Nithin (Channel integration)
 
 **Import.** `from core import handle_event, register_member, member_for_telegram, telegram_for_member, member_lang, set_member_lang, run_daily_check`.
-Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Bhashini.
+Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Sarvam AI.
 
 **Every message.** Build an `InboundEvent` and call `handle_event(event)`. It returns `list[OutboundMessage]`,
 **never raises**, and is safe to call from several threads (one event at a time). Send each message to
@@ -126,7 +126,7 @@ chat. After that, `member_for_telegram(tg_user_id)` returns `(member_id, group_i
 `lang_changed` ledger row and replies in plain English ("Done. Your messages will now be in Hindi."). A bad code
 gets a friendly reply listing the options; nothing is written.
 
-**Environment (`.env.example`).** Channel keys: `TELEGRAM_BOT_TOKEN`, `BHASHINI_USER_ID`, `BHASHINI_API_KEY`,
+**Environment (`.env.example`).** Channel keys: `TELEGRAM_BOT_TOKEN`, `SARVAM_API_KEY`,
 `CHANNEL_DEFAULT_LANG=kn`, `SUPABASE_PHOTO_BUCKET` (plus Core's `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` for uploads).
 
 **Agreed decisions (CHANNEL_PLAN §5, 28 Nov 2026).**

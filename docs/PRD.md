@@ -55,7 +55,7 @@ and a read-only FastAPI for the leader dashboard.
 
 ## 5. Out of scope (non-goals)
 
-- Telegram, Bhashini, translation, photo upload, dashboard UI (Person B).
+- Telegram, Sarvam AI (speech-to-text, translation, text-to-speech), photo upload, dashboard UI (Person B).
 - Supplier-quote comparison.
 - Distributing margin or overhead to members (labour is paid; margin and overhead are recorded as group fund and overhead reserve, not paid out).
 - All-member (unanimous) voting.

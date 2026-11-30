@@ -14,7 +14,7 @@ Python 3.11 via `uv` (machine default 3.14 is wrong). FastAPI, pydantic v2, supa
 
 ## Hard rules
 - All money and quantity maths in plain Python, integer ₹. The LLM only parses intent and writes explanation text.
-- Core never imports Telegram or Bhashini. Only `core/llm.py` imports google.genai, and only `core/store.py` imports supabase.
+- Core never imports Telegram or Sarvam AI (speech/translation is Channel's). Only `core/llm.py` imports google.genai, and only `core/store.py` imports supabase.
 - Everything runs offline: no `GEMINI_API_KEY` means rules parser plus templates. Default `STORE=sqlite` (`data/`, gitignored); tests force `STORE=memory` and empty keys (`tests/conftest.py`) and never hit the network.
 - Undecided values go in `core/config.py` marked `# PLACEHOLDER: NOT DECIDED`. Never invent them as facts.
 - Quality is a flag, never a rejection. Only the group/leader rejects.
