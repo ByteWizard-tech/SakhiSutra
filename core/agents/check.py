@@ -1,9 +1,12 @@
 """Check agent: vision comparison with the reference piece. Returns a flag reason, never a rejection."""
 from core import llm
+from core.photos import photo_url_ok
 from core.agents import pay
 from core.agents.common import active_assignment, msg, reported
 
 UNAVAILABLE = "Automatic check unavailable; leader please review."
+BAD_PHOTO_URL = "Sorry, I could not use that photo link. Please send the photo again."
+
 
 
 def judge(sample_url: str | None, reference_url: str | None) -> tuple[bool, str]:
@@ -24,6 +27,8 @@ def handle(ctx, action, target=None, fields=None):
 
 
 def _photo(ctx):
+    if ctx.ev.photo_url and not photo_url_ok(ctx.ev.photo_url):  # no URL = leader reviews by hand; never store or forward a token-bearing or plain-http URL
+        return [ctx.reply(BAD_PHOTO_URL)]
     if ctx.is_leader and "reference" in (ctx.ev.text or "").lower():
         return _set_reference(ctx)
     order, a = active_assignment(ctx.store, ctx.member)

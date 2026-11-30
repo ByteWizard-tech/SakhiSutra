@@ -62,15 +62,19 @@ class LocalOrchestrator:
 
 
 class LyzrOrchestrator(LocalOrchestrator):
-    """Lyzr plug-in point: replaces only understand() (intent + fields). Routing targets and all
-    maths stay in the Python agents. Not implemented: no Lyzr call is made or faked."""
+    """Lyzr replaces only understand() (intent + fields, which picks the agent). All maths stays in the
+    Python agents. Any Lyzr failure or timeout falls back to the local parser (Gemini/rules), logged."""
 
     def __init__(self):
-        if not config.LYZR_API_KEY:
-            raise RuntimeError("ORCHESTRATOR=lyzr needs LYZR_API_KEY; set it or use ORCHESTRATOR=local")
+        if not (config.LYZR_API_KEY and config.LYZR_AGENT_ID):
+            raise RuntimeError("ORCHESTRATOR=lyzr needs LYZR_API_KEY and LYZR_AGENT_ID; or use ORCHESTRATOR=local")
 
     def understand(self, text: str) -> dict:
-        raise NotImplementedError("Lyzr intent call not built yet; see docs/AGENTS_ARCHITECTURE.md")
+        from core import lyzr
+        if norm := lyzr.parse(text):
+            return {**norm, "source": "lyzr"}
+        log.warning("Lyzr gave no usable intent; using the local parser")
+        return super().understand(text)
 
 
 def make_orchestrator() -> Orchestrator:

@@ -14,7 +14,7 @@ Python 3.11 via `uv` (machine default 3.14 is wrong). FastAPI, pydantic v2, supa
 
 ## Hard rules
 - All money and quantity maths in plain Python, integer ₹. The LLM only parses intent and writes explanation text.
-- Core never imports Telegram or Bhashini. Only `core/llm.py` imports google.genai, and only `core/store.py` imports supabase.
+- Core never imports Telegram or Sarvam AI (speech/translation is Channel's). Only `core/llm.py` imports google.genai, and only `core/store.py` imports supabase.
 - Everything runs offline: no `GEMINI_API_KEY` means rules parser plus templates. Default `STORE=sqlite` (`data/`, gitignored); tests force `STORE=memory` and empty keys (`tests/conftest.py`) and never hit the network.
 - Undecided values go in `core/config.py` marked `# PLACEHOLDER: NOT DECIDED`. Never invent them as facts.
 - Quality is a flag, never a rejection. Only the group/leader rejects.
@@ -24,7 +24,8 @@ Python 3.11 via `uv` (machine default 3.14 is wrong). FastAPI, pydantic v2, supa
 - Every number sent to a person carries a plain-language reason (docs/FRONTEND_GUIDELINES.md).
 - Pricing figures are illustrative. The field visit is planned, not done. Never claim user results.
 - Keep the visible structure: one orchestrator (routing only, <150 lines) + five agents (price, split, track, check, pay) + account; each agent exposes `handle()`. See docs/AGENTS_ARCHITECTURE.md.
-- Never commit `.env` or `.venv/`. Free APIs only.
+- Never commit .env or .venv/. Free APIs or free credits only (Sarvam AI: free credits; on exhaustion fall back to text replies). Never add a paid plan or top-up.
+- Gate every commit on the check script's own exit code (`check.sh && git commit`), never on a pipe or a later command.
 
 ## Commands
 ```
