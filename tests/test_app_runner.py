@@ -53,3 +53,16 @@ def test_bot_crash_never_escapes():
         raise SystemExit("Set TELEGRAM_BOT_TOKEN in .env")
     runner._bot_forever(run=boom, sleep=lambda s: None, tries=3)
     assert len(calls) == 3
+
+
+def test_dashboard_at_root_every_api_route_needs_token():
+    """The deployed dashboard uses location.origin, so / and /api/... must be served by the same app."""
+    c = client()
+    r = c.get("/")
+    assert r.status_code == 200 and r.text == (runner.DASHBOARD / "index.html").read_text()
+    paths = [p for p in runner.build_app().openapi()["paths"] if p.startswith("/api/")]
+    assert len(paths) == 4
+    for p in paths:
+        url = p.replace("{group_id}", "g_sakhi_01").replace("{order_id}", "o_1")
+        assert c.get(url).status_code == 401, url
+        assert c.get(url, headers={"Authorization": "Bearer wrong"}).status_code == 401, url

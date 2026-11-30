@@ -27,6 +27,12 @@ Fallback that is surely free: run `python -m app` on a laptop for the demo and e
 
 ## Dashboard on a deployed URL
 
-`dashboard/index.html` builds the API address as `http://<host>:8000`. That works locally with `python -m app`
-(port 8000), but not behind a host's HTTPS on port 443. Proposed one-line change (Nithin's file, **needs his OK**):
-`const API = location.port === "8000" || location.protocol === "https:" ? location.origin : \`http://${location.hostname || "127.0.0.1"}:8000\`;`
+Agreed with Nithin (30 Nov 2026); the change is in **his PR** to `dashboard/index.html`:
+
+```js
+const API = location.port === "8501" || location.protocol === "file:" ? `http://${location.hostname || "127.0.0.1"}:8000` : location.origin;
+```
+
+So the dashboard calls the server that served it. Serving `dashboard/` from `app.py` at `/` with the API at
+`/api/...` on the same origin is **required** (tested in `tests/test_app_runner.py`). Only a local dev page (port
+8501 or a `file:` page) still points at `:8000`.
