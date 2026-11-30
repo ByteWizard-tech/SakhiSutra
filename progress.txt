@@ -25,8 +25,10 @@ COMPLETED:
 - 2026-11-30 python -m app (API + dashboard at / + bot thread, one store), open /healthz, Dockerfile, docs/DEPLOY.md
 - 2026-11-30 Lyzr adapter (core/lyzr.py, intent only, local fallback) + core.lyzr_check; mocked tests only
 - 2026-11-30 core.reset_demo, core.preflight. 274 tests pass, 1 skipped.
+- 2026-11-30 PR #2 merged. Spoken replies audit (leader hears quote, split, flags, payout); voice numbers need
+  Yes (confirm_voice/reject_voice, voice_pending table); demo events now kind=text. 285 tests pass, 1 skipped.
 IN PROGRESS:
-- PR core -> main (Channel §5 + Gemini fixes + 30 Nov tasks), waiting on Nithin's review
+- PR core -> main (spoken replies + voice confirmation), waiting on Nithin's review
 NEXT:
 - Omesh: REFERENCE_PHOTO_URL + SAMPLE_PHOTO_URL (Supabase Storage public URLs) in .env, then python -m core.vision_check
 - Nithin: OK the shared-file changes (Sarvam in .env.example/README, root app.py + Dockerfile, dashboard API base)
