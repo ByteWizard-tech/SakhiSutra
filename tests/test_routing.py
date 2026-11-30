@@ -4,7 +4,8 @@ from shared.contract import BUTTON_ACTIONS
 
 
 def test_every_button_action_routes_to_an_agent():
-    assert set(orchestrator.BUTTON_AGENTS) == BUTTON_ACTIONS
+    assert set(orchestrator.BUTTON_AGENTS) | orchestrator.VOICE_ACTIONS == BUTTON_ACTIONS
+    assert not set(orchestrator.BUTTON_AGENTS) & orchestrator.VOICE_ACTIONS
 
 
 def test_five_agents_plus_account_expose_handle():

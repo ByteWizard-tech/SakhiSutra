@@ -6,7 +6,7 @@ import logging
 import threading
 from typing import Protocol
 
-from core import config, pending
+from core import config, pending, voice_confirm
 from core.agents import account, check, pay, price, split, track
 from core.agents.common import Ctx, msg
 from core.intents import parse_intent
@@ -21,6 +21,7 @@ BUTTON_AGENTS = {"approve_quote": price, "change_quote": price,
                  "accept_reallocation": track, "reject_reallocation": track,
                  "accept_flag": check, "approve_photo": check, "reject_flag": check,
                  "approve_payout": pay, "change_payout": pay, "query_payout": pay}
+VOICE_ACTIONS = {"confirm_voice", "reject_voice"}  # core/voice_confirm.py; any member, own pending only
 MEMBER_ACTIONS = {"approve_payout", "query_payout"}  # pay agent checks the approval rule
 REPLY_AGENTS = {"price": price, "split": split, "payout": pay}  # orders.awaiting -> agent
 ENTITY_TABLE = {"o": "orders", "r": "reallocations", "f": "quality_flags"}
@@ -57,6 +58,8 @@ class LocalOrchestrator:
         if ctx.is_leader and (live := pending.live(ctx)):
             return pending.reply(ctx, live, INTENT_AGENTS, REPLY_AGENTS)
         parsed = self.understand(event.text)
+        if event.kind == "voice" and (ask := voice_confirm.question(ctx, parsed)):
+            return voice_confirm.ask(ctx, parsed, ask)
         agent = INTENT_AGENTS.get(parsed["intent"])
         return agent.handle(ctx, parsed["intent"], None, parsed["fields"]) if agent else [ctx.reply(HELP)]
 
@@ -122,6 +125,8 @@ def _route_button(ctx):
         action, eid = parse_button(ctx.ev.button_value or "")
     except ValueError:
         return [ctx.reply(HELP)]
+    if action in VOICE_ACTIONS:
+        return voice_confirm.answer(ctx, action, eid, INTENT_AGENTS)
     if not ctx.is_leader and action not in MEMBER_ACTIONS:
         return [ctx.reply("Only the leader can do this.")]
     row = ctx.store.get(ENTITY_TABLE.get(eid.split("_")[0], "orders"), eid)

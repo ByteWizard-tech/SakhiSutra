@@ -2,7 +2,7 @@
  {
   "member_id": "m_savitha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "500 cotton kurtas, delivery in 20 days",
   "original_text": "",
   "lang": "kn",
@@ -35,7 +35,7 @@
  {
   "member_id": "m_savitha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 36 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -46,7 +46,7 @@
  {
   "member_id": "m_kavya",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 36 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -57,7 +57,7 @@
  {
   "member_id": "m_lakshmi",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -68,7 +68,7 @@
  {
   "member_id": "m_meena",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -79,7 +79,7 @@
  {
   "member_id": "m_roopa",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -90,7 +90,7 @@
  {
   "member_id": "m_shanthi",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -101,7 +101,7 @@
  {
   "member_id": "m_asha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -112,7 +112,7 @@
  {
   "member_id": "m_geetha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -123,7 +123,7 @@
  {
   "member_id": "m_pushpa",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -134,7 +134,7 @@
  {
   "member_id": "m_sunitha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -145,7 +145,7 @@
  {
   "member_id": "m_bhagya",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 12 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -156,7 +156,7 @@
  {
   "member_id": "m_rekha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 5 kurtas but I am delayed, my child is sick",
   "original_text": "",
   "lang": "kn",
@@ -189,7 +189,7 @@
  {
   "member_id": "m_savitha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -200,7 +200,7 @@
  {
   "member_id": "m_kavya",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 35 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -211,7 +211,7 @@
  {
   "member_id": "m_lakshmi",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -222,7 +222,7 @@
  {
   "member_id": "m_meena",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -233,7 +233,7 @@
  {
   "member_id": "m_roopa",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -244,7 +244,7 @@
  {
   "member_id": "m_shanthi",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -255,7 +255,7 @@
  {
   "member_id": "m_asha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -266,7 +266,7 @@
  {
   "member_id": "m_geetha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -277,7 +277,7 @@
  {
   "member_id": "m_pushpa",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -288,7 +288,7 @@
  {
   "member_id": "m_rekha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 24 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -299,7 +299,7 @@
  {
   "member_id": "m_sunitha",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 16 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -310,7 +310,7 @@
  {
   "member_id": "m_bhagya",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "I finished 8 kurtas",
   "original_text": "",
   "lang": "kn",
@@ -420,7 +420,7 @@
  {
   "member_id": "m_lakshmi",
   "group_id": "g_sakhi_01",
-  "kind": "voice",
+  "kind": "text",
   "text": "How much did I earn?",
   "original_text": "",
   "lang": "kn",

@@ -88,6 +88,17 @@ create table if not exists reallocations (
   status text not null check (status in ('proposed', 'accepted', 'rejected'))
 );
 
+create table if not exists voice_pending (  -- a spoken number waiting for Yes/No before anything is stored
+  pending_id text primary key,
+  member_id text not null references members,
+  group_id text not null references groups,
+  intent text not null,
+  fields JSON not null,
+  event JSON not null,                       -- the original InboundEvent (its ts is used on Yes)
+  status text not null check (status in ('open', 'confirmed', 'rejected', 'replaced', 'expired')),
+  created_at text not null
+);
+
 create table if not exists counters (
   name text primary key,
   value integer not null

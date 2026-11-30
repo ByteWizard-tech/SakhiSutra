@@ -13,10 +13,11 @@ from typing import Protocol
 from core import seed
 
 TABLES = ("groups", "members", "orders", "assignments", "progress",
-          "quality_flags", "reallocations")
+          "quality_flags", "reallocations", "voice_pending")
 KEYS = {"groups": "group_id", "members": "member_id", "orders": "order_id",
         "assignments": "assignment_id", "progress": "progress_id",
-        "quality_flags": "flag_id", "reallocations": "realloc_id"}
+        "quality_flags": "flag_id", "reallocations": "realloc_id",
+        "voice_pending": "pending_id"}
 SQLITE_SCHEMA = Path(__file__).resolve().parent.parent / "db" / "schema_sqlite.sql"
 
 

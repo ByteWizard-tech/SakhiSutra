@@ -12,6 +12,7 @@ BUTTON_ACTIONS = {
     "approve_quote", "change_quote", "approve_split", "change_split",
     "accept_reallocation", "reject_reallocation", "accept_flag", "reject_flag",
     "approve_photo", "approve_payout", "change_payout", "query_payout",
+    "confirm_voice", "reject_voice",  # added 30 Nov 2026: Yes/No on a spoken number (entity: vp_<n>)
 }
 
 
