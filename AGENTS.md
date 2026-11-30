@@ -24,7 +24,8 @@ Python 3.11 via `uv` (machine default 3.14 is wrong). FastAPI, pydantic v2, supa
 - Every number sent to a person carries a plain-language reason (docs/FRONTEND_GUIDELINES.md).
 - Pricing figures are illustrative. The field visit is planned, not done. Never claim user results.
 - Keep the visible structure: one orchestrator (routing only, <150 lines) + five agents (price, split, track, check, pay) + account; each agent exposes `handle()`. See docs/AGENTS_ARCHITECTURE.md.
-- Never commit `.env` or `.venv/`. Free APIs only.
+- Never commit .env or .venv/. Free APIs or free credits only (Sarvam AI: free credits; on exhaustion fall back to text replies). Never add a paid plan or top-up.
+- Gate every commit on the check script's own exit code (`check.sh && git commit`), never on a pipe or a later command.
 
 ## Commands
 ```
