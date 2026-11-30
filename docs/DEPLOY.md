@@ -2,7 +2,7 @@
 
 `python -m app` (root `app.py`) runs the Core API, the leader dashboard (`dashboard/` at `/`, API at `/api/...`,
 open `/healthz`) and the Telegram bot thread in **one process sharing one SQLite file** (`SQLITE_PATH`). The
-`Dockerfile` (python:3.11-slim, non-root user `sakhi`) keeps that file on the `/data` volume. Nothing is deployed
+`Dockerfile` (python:3.11-slim, non-root user `sakhi`) keeps that file, and the Sarvam AI spoken-reply cache (`SARVAM_CACHE_DIR=/data/sarvam_cache`), on the `/data` volume, owned by `sakhi`. Outside Docker, set `SARVAM_CACHE_DIR` to a folder that survives restarts, or every restart re-buys the audio. The image includes ffmpeg for Channel's voice output; text replies work without it. Nothing is deployed
 and no account is created yet.
 
 ```

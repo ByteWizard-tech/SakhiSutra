@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from datetime import datetime
 
@@ -29,7 +30,7 @@ def test_preflight_never_prints_values_or_calls_sarvam(monkeypatch, capsys):
     monkeypatch.setattr(llm, "complete", lambda *a, **k: "OK")
     assert preflight.main() == 1  # other keys and the reference photo are unset in tests
     out = capsys.readouterr().out
-    assert "SECRET-VALUE-123" not in out and "sarvam" not in out.lower().replace("sarvam_api_key", "")
+    assert "SECRET-VALUE-123" not in out and "sarvam" not in re.sub(r"sarvam_[a-z_]+", "", out.lower())
     assert "PASS  Gemini answered" in out and "PASS  ledger chain verified" in out and "FAIL  reference photo" in out
     assert "SARVAM_API_KEY" in out  # listed by name as missing
 
