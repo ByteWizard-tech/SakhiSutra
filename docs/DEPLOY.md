@@ -1,0 +1,32 @@
+# DEPLOY — one process on a free host
+
+`python -m app` (root `app.py`) runs the Core API, the leader dashboard (`dashboard/` at `/`, API at `/api/...`,
+open `/healthz`) and the Telegram bot thread in **one process sharing one SQLite file** (`SQLITE_PATH`). The
+`Dockerfile` (python:3.11-slim, non-root user `sakhi`) keeps that file on the `/data` volume. Nothing is deployed
+and no account is created yet.
+
+```
+docker build -t sakhisutra .
+docker run -p 8000:8000 -v sakhi-data:/data --env-file .env sakhisutra
+curl localhost:8000/healthz      # {"ok": true, "chain_verified": true, "store": "SQLiteStore"}
+```
+
+The bot uses long polling, so the host must keep the process running (no sleep on idle) and keep `/data` across
+restarts. Without a volume, every restart loses the orders and the ledger.
+
+## Hosts (limits NOT verified on the official pricing pages: **check** before choosing)
+
+| Host | Long-running process | Persistent volume | Notes (secondary sources, Nov 2026) |
+|---|---|---|---|
+| Fly.io | yes (machines) | yes (volumes) | **check**: reports say no free tier for new users (pay as you go, card needed; trial only) |
+| Railway | yes | yes | **check**: reports conflict between a one-time $5 credit and a small monthly allowance |
+| Render (free web service) | sleeps after ~15 min idle | **check**: disks appear to be paid only | a sleeping service stops the bot's polling, so it fits only with `STORE=supabase` and a pinger |
+
+Fallback that is surely free: run `python -m app` on a laptop for the demo and expose it with a free tunnel
+(**check** terms), or keep data in Supabase (`STORE=supabase`, never run yet) so the host needs no volume.
+
+## Dashboard on a deployed URL
+
+`dashboard/index.html` builds the API address as `http://<host>:8000`. That works locally with `python -m app`
+(port 8000), but not behind a host's HTTPS on port 443. Proposed one-line change (Nithin's file, **needs his OK**):
+`const API = location.port === "8000" || location.protocol === "https:" ? location.origin : \`http://${location.hostname || "127.0.0.1"}:8000\`;`
