@@ -83,6 +83,14 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 
 ## For Nithin (Channel integration)
 
+**Agreed with Nithin (30 Nov 2026).**
+- `app.py` stays at the repo root and starts `channel.bot.main()` in a thread (`python -m app`).
+- The deployed dashboard calls `location.origin` (his PR to `dashboard/index.html`); only a local dev page on port
+  8501 or `file:` uses `http://<host>:8000`. So `app.py` must serve `dashboard/` at `/` and the API at `/api/...`.
+- Sarvam AI: after the **first out-of-credits error**, Channel stops calling Sarvam and falls back to text replies
+  (no paid plan, no top-up).
+- `SARVAM_CACHE_DIR` (spoken-reply cache) must be on the persistent volume; Docker sets `/data/sarvam_cache`.
+
 **New on 30 Nov 2026 (affects Channel).**
 - **One process:** `python -m app` runs the Core API, the dashboard (`dashboard/` at `/`, API at `/api/...`) and your
   `channel.bot.main()` loop in a thread, sharing one store (one `SQLITE_PATH` file). No `TELEGRAM_BOT_TOKEN` = bot
@@ -96,8 +104,6 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
   spoken replies. Core still imports nothing speech-related.
 - **`python -m core.reset_demo --sqlite data/sakhisutra.db`** before each demo (stop the app first): backs up the
   file with a timestamp, reseeds, prints the join codes. `python -m core.preflight` then checks keys and the store.
-- **Dashboard API base (needs your OK):** `index.html` uses `http://<host>:8000`, fine locally with `python -m app`,
-  broken behind a host's HTTPS. Proposed: `location.origin` when served by the app (see `docs/DEPLOY.md`).
 
 **Import.** `from core import handle_event, register_member, member_for_telegram, telegram_for_member, member_lang, set_member_lang, run_daily_check`.
 Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Sarvam AI.
