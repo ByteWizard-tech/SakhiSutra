@@ -36,3 +36,43 @@ const API = location.port === "8501" || location.protocol === "file:" ? `http://
 So the dashboard calls the server that served it. Serving `dashboard/` from `app.py` at `/` with the API at
 `/api/...` on the same origin is **required** (tested in `tests/test_app_runner.py`). Only a local dev page (port
 8501 or a `file:` page) still points at `:8000`.
+
+## Chosen host: Fly.io Free plan (terms checked 1 Dec 2026)
+
+Official pages: https://docs.fly.io/about/free-plan and https://docs.fly.io/about/pricing.
+
+- Free plan: **$5 of usage every month with a card on file** (without a card: a one-time $1 that expires after 7 days).
+  Machines (up to 3) and volumes (up to 5 GB each) are covered.
+- Our cost: one shared-cpu-1x 512MB Machine $3.69/month + a 1 GB volume $0.15/month ≈ **$3.84/month, under the $5**.
+- **Risk:** past $5, Fly moves the org to Pay As You Go and bills the whole month. Run exactly one Machine
+  (`--ha=false`), one 1 GB volume, nothing else. Check usage in the dashboard weekly.
+- Why not Railway: its Free plan (https://railway.com/pricing) has $1/month, which its docs say covers about
+  100 MB of RAM around the clock; our process needs more, so it would stop mid-month.
+
+### Steps (Omesh; nothing here has been run)
+
+1. Install flyctl (`brew install flyctl`), then `fly auth signup` (add a card to get the $5/month).
+2. From the repo root: `fly launch --no-deploy --name sakhisutra --region sin` (the Dockerfile is detected;
+   answer no to Postgres/Redis). In `fly.toml` set `internal_port = 8000`, `auto_stop_machines = "off"`,
+   `min_machines_running = 1` (the bot long-polls, so the Machine must not stop), and add:
+   ```toml
+   [mounts]
+     source = "sakhi_data"
+     destination = "/data"
+   [[vm]]
+     size = "shared-cpu-1x"
+     memory = "512mb"
+   ```
+3. Volume: `fly volumes create sakhi_data --size 1 --region sin`
+4. Secrets (values from your `.env`, never committed):
+   ```
+   fly secrets set GEMINI_API_KEY=... TELEGRAM_BOT_TOKEN=... SARVAM_API_KEY=... DASHBOARD_TOKEN=... \
+     REFERENCE_PHOTO_URL=... SUPABASE_URL=... SUPABASE_SERVICE_KEY=... SUPABASE_PHOTO_BUCKET=photos \
+     STORE=sqlite SQLITE_PATH=/data/sakhisutra.db SARVAM_CACHE_DIR=/data/sarvam_cache
+   ```
+   Optional: `LYZR_API_KEY`, `LYZR_AGENT_ID`, `ORCHESTRATOR`, `GEMINI_MODELS`.
+5. Deploy: `fly deploy --ha=false` (start command is the Dockerfile's `python -m app`).
+6. Check: `curl https://sakhisutra.fly.dev/healthz` → `{"ok": true, "chain_verified": true, "store": "SQLiteStore"}`.
+   Open `https://sakhisutra.fly.dev/` for the dashboard (HTTPS is automatic on `*.fly.dev`) and enter `DASHBOARD_TOKEN`.
+7. Only one bot may poll a token: stop any local `python -m app` first. Logs: `fly logs`. Before the demo:
+   `fly ssh console -C "python -m core.preflight"`.
