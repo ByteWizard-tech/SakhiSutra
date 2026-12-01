@@ -42,7 +42,7 @@ core/
   cli.py            replay an events file (memory or --sqlite)
 ```
 
-Only `store.py` imports `supabase`, only `llm.py` imports `google.genai`, and nothing imports Telegram or Bhashini.
+Only `store.py` imports `supabase`, only `llm.py` imports `google.genai`, and nothing imports Telegram or Sarvam AI.
 Agents and routing: `AGENTS_ARCHITECTURE.md`.
 
 ## 3. Database

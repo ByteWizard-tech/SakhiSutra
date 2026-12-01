@@ -83,8 +83,30 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 
 ## For Nithin (Channel integration)
 
+**Agreed with Nithin (30 Nov 2026).**
+- `app.py` stays at the repo root and starts `channel.bot.main()` in a thread (`python -m app`).
+- The deployed dashboard calls `location.origin` (his PR to `dashboard/index.html`); only a local dev page on port
+  8501 or `file:` uses `http://<host>:8000`. So `app.py` must serve `dashboard/` at `/` and the API at `/api/...`.
+- Sarvam AI: after the **first out-of-credits error**, Channel stops calling Sarvam and falls back to text replies
+  (no paid plan, no top-up).
+- `SARVAM_CACHE_DIR` (spoken-reply cache) must be on the persistent volume; Docker sets `/data/sarvam_cache`.
+
+**New on 30 Nov 2026 (affects Channel).**
+- **One process:** `python -m app` runs the Core API, the dashboard (`dashboard/` at `/`, API at `/api/...`) and your
+  `channel.bot.main()` loop in a thread, sharing one store (one `SQLITE_PATH` file). No `TELEGRAM_BOT_TOKEN` = bot
+  off. A bot crash is logged and restarted after 30 s; it never stops the API. Docker: `Dockerfile`, `docs/DEPLOY.md`.
+- **`GET /healthz`** (no auth): `{"ok", "chain_verified", "store"}` for host health probes.
+- **Telegram file URLs are refused:** a photo event whose `photo_url` is not https, or is on `*.telegram.org`, gets
+  "Sorry, I could not use that photo link. Please send the photo again." and nothing is stored. A photo with **no**
+  URL still goes to the leader for review (`approve_photo`). Upload to Supabase Storage and send that public URL.
+- **Sarvam AI** replaces Bhashini for speech-to-text, translation and text-to-speech (`SARVAM_API_KEY`; the
+  `BHASHINI_*` keys are gone from `.env.example`). ₹100 free credits, then paid: tests must never call it, and cache
+  spoken replies. Core still imports nothing speech-related.
+- **`python -m core.reset_demo --sqlite data/sakhisutra.db`** before each demo (stop the app first): backs up the
+  file with a timestamp, reseeds, prints the join codes. `python -m core.preflight` then checks keys and the store.
+
 **Import.** `from core import handle_event, register_member, member_for_telegram, telegram_for_member, member_lang, set_member_lang, run_daily_check`.
-Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Bhashini.
+Signatures are documented in `shared/contract.py:CoreAPI`. Core never imports Telegram or Sarvam AI.
 
 **Every message.** Build an `InboundEvent` and call `handle_event(event)`. It returns `list[OutboundMessage]`,
 **never raises**, and is safe to call from several threads (one event at a time). Send each message to
@@ -126,7 +148,7 @@ chat. After that, `member_for_telegram(tg_user_id)` returns `(member_id, group_i
 `lang_changed` ledger row and replies in plain English ("Done. Your messages will now be in Hindi."). A bad code
 gets a friendly reply listing the options; nothing is written.
 
-**Environment (`.env.example`).** Channel keys: `TELEGRAM_BOT_TOKEN`, `BHASHINI_USER_ID`, `BHASHINI_API_KEY`,
+**Environment (`.env.example`).** Channel keys: `TELEGRAM_BOT_TOKEN`, `SARVAM_API_KEY`,
 `CHANNEL_DEFAULT_LANG=kn`, `SUPABASE_PHOTO_BUCKET` (plus Core's `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` for uploads).
 
 **Agreed decisions (CHANNEL_PLAN §5, 28 Nov 2026).**

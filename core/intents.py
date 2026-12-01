@@ -93,13 +93,17 @@ def _normalize(d) -> dict | None:
     return {"intent": d["intent"], "fields": f}
 
 
+def from_reply(raw: str | None) -> dict | None:
+    """An LLM's JSON reply (Gemini or Lyzr) -> normalized intent, or None."""
+    if not raw:
+        return None
+    try:
+        return _normalize(json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip()))
+    except json.JSONDecodeError:
+        return None
+
+
 def parse_intent(text: str) -> dict:
-    raw = llm.complete(PROMPT.format(text=text), temperature=0)  # same message -> same parse
-    if raw:
-        try:
-            d = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
-            if norm := _normalize(d):
-                return {**norm, "source": "gemini"}
-        except json.JSONDecodeError:
-            pass
+    if norm := from_reply(llm.complete(PROMPT.format(text=text), temperature=0)):  # same message -> same parse
+        return {**norm, "source": "gemini"}
     return {**parse_rules(text), "source": "rules"}

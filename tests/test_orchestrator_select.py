@@ -15,13 +15,16 @@ def test_lyzr_needs_key(monkeypatch):
         orchestrator.make_orchestrator()
 
 
-def test_lyzr_stub_does_not_fake_calls(monkeypatch):
+def test_lyzr_falls_back_to_local_without_reply(monkeypatch):
     monkeypatch.setattr(config, "ORCHESTRATOR", "lyzr")
     monkeypatch.setattr(config, "LYZR_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LYZR_AGENT_ID", "agent-1")
+    monkeypatch.setattr(config, "LYZR_API_URL", "https://lyzr.invalid/v3/inference/chat/")
+    from core import lyzr
+    monkeypatch.setattr(lyzr, "chat", lambda *a, **k: None)
     o = orchestrator.make_orchestrator()
     assert isinstance(o, orchestrator.LyzrOrchestrator)
-    with pytest.raises(NotImplementedError):
-        o.understand("500 kurtas in 20 days")
+    assert o.understand("500 kurtas in 20 days")["source"] == "rules"
 
 
 def test_unknown_orchestrator(monkeypatch):

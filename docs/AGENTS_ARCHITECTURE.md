@@ -47,6 +47,7 @@ selected by `ORCHESTRATOR=local|lyzr` (default `local`):
 - **`LyzrOrchestrator`**: subclasses `LocalOrchestrator` and overrides **only `understand(text)`**. That is the single
   Lyzr plug-in point: a Lyzr agent would receive the English text and must return `{"intent", "fields"}` in the
   same shape as `parse_intent`. Routing, button handling and every money or quantity calculation stay in the Python
-  agents, whichever orchestrator is chosen. Today it is a **stub**: construction raises `RuntimeError` without
-  `LYZR_API_KEY`, and `understand()` raises `NotImplementedError`. No Lyzr call is made or faked. `handle_event`
-  catches that error (item 3) and replies with the friendly error message.
+  agents, whichever orchestrator is chosen. `core/lyzr.py` calls the Lyzr Agent API (`x-api-key`,
+  `LYZR_AGENT_ID`) with the same JSON prompt and the same normalization as Gemini. Construction raises
+  `RuntimeError` without `LYZR_API_KEY` and `LYZR_AGENT_ID`. Any Lyzr error, timeout or unusable reply is logged
+  and the local parser (Gemini, then rules) answers. Tested with a mocked client only; no live call yet.

@@ -12,7 +12,8 @@ def _pairs():
 
 def test_channel_keys_present():
     p = _pairs()
-    assert {"BHASHINI_USER_ID", "CHANNEL_DEFAULT_LANG", "SUPABASE_PHOTO_BUCKET"} <= p.keys()
+    assert {"SARVAM_API_KEY", "CHANNEL_DEFAULT_LANG", "SUPABASE_PHOTO_BUCKET"} <= p.keys()
+    assert not any(k.startswith("BHASHINI") for k in p)
     assert p["CHANNEL_DEFAULT_LANG"] == "kn"
 
 

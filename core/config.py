@@ -42,3 +42,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "")
 ORCHESTRATOR = os.getenv("ORCHESTRATOR", "local")  # local | lyzr
 LYZR_API_KEY = os.getenv("LYZR_API_KEY", "")
+LYZR_AGENT_ID = os.getenv("LYZR_AGENT_ID", "")  # the intent agent made in Lyzr Studio
+# Lyzr Agent API v3 inference (docs.lyzr.ai, read 30 Nov 2026); never called live yet
+LYZR_API_URL = os.getenv("LYZR_API_URL", "https://agent-prod.studio.lyzr.ai/v3/inference/chat/")
+LYZR_TIMEOUT_S = _num("LYZR_TIMEOUT_S", 10)
