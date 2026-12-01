@@ -25,11 +25,17 @@ COMPLETED:
 - 2026-11-30 python -m app (API + dashboard at / + bot thread, one store), open /healthz, Dockerfile, docs/DEPLOY.md
 - 2026-11-30 Lyzr adapter (core/lyzr.py, intent only, local fallback) + core.lyzr_check; mocked tests only
 - 2026-11-30 core.reset_demo, core.preflight. 274 tests pass, 1 skipped.
+- 2026-12-01 Channel Phase 2 (Nithin): channel/sarvam.py (saaras:v4 STT, mayura:v1 translate, bulbul:v3 TTS as OGG/Opus,
+  disk cache, number guard, stop on exhausted credits); bot.py on telegram_for_member/member_lang, /lang, voice in,
+  translated replies + button labels, voice notes for speak=true; dashboard API on location.origin. One live Sarvam
+  round trip OK (Sarvam opus is Telegram-ready OGG). 296 tests pass, 1 skipped.
 IN PROGRESS:
-- PR core -> main (Channel §5 + Gemini fixes + 30 Nov tasks), waiting on Nithin's review
+- PR #3 channel -> main (Channel Phase 2: Sarvam voice loop)
 NEXT:
 - Omesh: REFERENCE_PHOTO_URL + SAMPLE_PHOTO_URL (Supabase Storage public URLs) in .env, then python -m core.vision_check
-- Nithin: OK the shared-file changes (Sarvam in .env.example/README, root app.py + Dockerfile, dashboard API base)
+- Omesh: price quote with speak=True (Checkpoint 1 needs the quote spoken); read-back of numbers heard in voice notes
+  (live test: TTS said ₹3,600, STT heard 3,640)
+- Nithin: photo upload to Supabase Storage; first live voice note from a phone
 - Pick a host (docs/DEPLOY.md, limits still "check"); build the Docker image (not built yet: no Docker daemon here)
 - LYZR_API_KEY + LYZR_AGENT_ID when credits arrive, then python -m core.lyzr_check --pace 13
 - Before Checkpoint 2 (12 Dec), the video and the finale: python -m core.reset_demo --sqlite data/sakhisutra.db, then python -m core.preflight
@@ -38,7 +44,6 @@ KNOWN GAPS:
 - SupabaseStore never run; no transactions over REST (no rollback there); Postgres schema never executed
 - Gemini vision never called for real (only mocked); Gemini free tier is 5 requests/min per model
 - Lyzr never called live; response field ("response") and v2/v3 URL unconfirmed
-- Dashboard API base is http://<host>:8000: breaks behind HTTPS on a host until Nithin's one-line change
 - Dockerfile never built; free-host limits unverified
 - Demo join codes are fixed and public in the repo; real groups need generated codes
 - One DASHBOARD_TOKEN covers all groups

@@ -1,7 +1,7 @@
 import os
 
 # Same isolation as tests/conftest.py: no network, no data/ (these win over a real .env).
-for k in ("GEMINI_API_KEY", "LYZR_API_KEY", "BHASHINI_API_KEY", "BHASHINI_USER_ID", "TELEGRAM_BOT_TOKEN"):
+for k in ("GEMINI_API_KEY", "LYZR_API_KEY", "BHASHINI_API_KEY", "BHASHINI_USER_ID", "TELEGRAM_BOT_TOKEN", "SARVAM_API_KEY"):
     os.environ[k] = ""
 os.environ["STORE"] = "memory"
 os.environ["ORCHESTRATOR"] = "local"

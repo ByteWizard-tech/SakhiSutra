@@ -55,7 +55,8 @@
 
 <script>
 // The Core API (DASHBOARD_TOKEN=... uvicorn core.api:app). Fixed here, never taken from the URL: the key is sent to it.
-const API = `http://${location.hostname || "127.0.0.1"}:8000`;
+// Served by `python -m app` (local or deployed, any port/HTTPS): same origin. Dev server on 8501 or file://: API on 8000.
+const API = location.port === "8501" || location.protocol === "file:" ? `http://${location.hostname || "127.0.0.1"}:8000` : location.origin;
 const GROUP = "g_sakhi_01";
 const REFRESH_MS = 20000;
 const LEDGER_SHOWN = 15;
