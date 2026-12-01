@@ -53,6 +53,8 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 | `approve_payout` | o_ | any member (majority) / leader (leader rule) | ledger `payout_vote`; when the leader **and** more than half of members have voted since the latest proposal → `payout_approved`, `payout_paid` per member, `group_fund`, `overhead_reserved`; each member hears her own amount. A leader vote also resumes a paused payout. |
 | `query_payout` | o_ | any member | pauses the payout; ledger `payout_query`; leader gets Approve (resume) / Change |
 | `change_payout` | o_ | leader | reply asking "<name> <amount>"; re-proposes, which resets the votes |
+| `confirm_voice` | vp_ | the member who spoke | Yes to "You said …, right?": the parked intent runs exactly as the original voice event (its ts); only now is anything stored or ledgered |
+| `reject_voice` | vp_ | the member who spoke | No: nothing stored; reply "Please say or type the number again." |
 
 ## 4. Order lifecycle (the demo arc)
 
@@ -90,6 +92,16 @@ pending; after 30 minutes (`PENDING_REPLY_TIMEOUT_MIN`) it expires; with two ord
 - Sarvam AI: after the **first out-of-credits error**, Channel stops calling Sarvam and falls back to text replies
   (no paid plan, no top-up).
 - `SARVAM_CACHE_DIR` (spoken-reply cache) must be on the persistent volume; Docker sets `/data/sarvam_cache`.
+
+**Contract change, 30 Nov 2026: voice confirmation.** `shared/contract.py:BUTTON_ACTIONS` gains `confirm_voice`
+and `reject_voice`. When an event has `kind="voice"` and carries a number Core would store (progress pieces; a
+leader's new order quantity and deadline), Core stores nothing yet and replies `speak=true` "You said 10 cotton
+kurtas finished, right?" with buttons `Yes` → `confirm_voice:vp_<n>` and `No` → `reject_voice:vp_<n>`. Yes runs the
+original event (original ts); No replies "Please say or type the number again." Only the member who spoke can answer.
+One open confirmation per member (a newer spoken number replaces it; tapping the old Yes then asks again); it
+expires after `PENDING_REPLY_TIMEOUT_MIN` (default 30). `kind="text"` is unchanged: no confirmation. So send typed
+messages as `kind="text"` and transcribed voice notes as `kind="voice"`. `demo/demo_order.json` now uses
+`kind="text"` (it replays typed messages), so the demo output is unchanged.
 
 **New on 30 Nov 2026 (affects Channel).**
 - **One process:** `python -m app` runs the Core API, the dashboard (`dashboard/` at `/`, API at `/api/...`) and your
@@ -133,9 +145,10 @@ the member's **join code**, not a member_id (a member_id would let anyone claim 
 another phone, phone already linked to someone else) `to_member_id` is `"tg:<telegram_user_id>"`: reply to that
 chat. After that, `member_for_telegram(tg_user_id)` returns `(member_id, group_id)` or `None` (ask them to /join).
 
-**Button actions (12).** `approve_quote`, `change_quote`, `approve_split`, `change_split`, `accept_reallocation`,
+**Button actions (14).** `approve_quote`, `change_quote`, `approve_split`, `change_split`, `accept_reallocation`,
 `reject_reallocation`, `accept_flag`, `reject_flag`, `approve_photo`, `approve_payout`, `change_payout`,
-`query_payout` (**new 27 Nov**). Value grammar `<action>:<entity_id>`; entity prefixes `o_`, `r_`, `f_`.
+`query_payout` (**new 27 Nov**), `confirm_voice`, `reject_voice` (**new 30 Nov**). Value grammar
+`<action>:<entity_id>`; entity prefixes `o_`, `r_`, `f_`, `vp_`.
 
 **Daily check.** Call `run_daily_check("g_sakhi_01")` once a day (e.g. 09:00 IST) and send the messages it returns.
 

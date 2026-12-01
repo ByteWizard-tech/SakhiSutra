@@ -71,7 +71,7 @@ def propose(ctx, order):
     rule = "Needs the leader's approval." if config.APPROVAL_RULE == "leader" else (
         f"Needs the leader's approval plus {needed(len(names))} member approvals (more than half of the {len(names)}).")
     out = [msg(ctx.leader_id(), f"All {order['quantity']} {order['product']} delivered. Proposed payout: accepted pieces"
-               f" × {fmt_inr(rate)} labour each. Total {fmt_inr(total)}. {rule}\n{lines}",
+               f" × {fmt_inr(rate)} labour each. Total {fmt_inr(total)}. {rule}\n{lines}", speak=True,
                buttons=[("Approve", f"approve_payout:{oid}"), ("Change", f"change_payout:{oid}")])]
     if config.APPROVAL_RULE == "majority":  # each member sees only her own line
         out += [msg(mid, f"{names[mid]}, your share is {fmt_inr(v)} ({acc[mid]} × {fmt_inr(rate)}). "
@@ -151,7 +151,7 @@ def _pay(ctx, order, voters, rule):
     store.put("orders", order)
     out.append(msg(ctx.leader_id(), f"Payout approved by {len(voters)} members: {fmt_inr(total)} to {len(sh)} members."
                    f" Group fund {fmt_inr(fund)} ({pieces} × {fmt_inr(order['margin_per_piece'])} margin);"
-                   f" overhead reserved {fmt_inr(reserve)} ({pieces} × {fmt_inr(order['overhead_per_piece'])})."))
+                   f" overhead reserved {fmt_inr(reserve)} ({pieces} × {fmt_inr(order['overhead_per_piece'])}).", speak=True))
     return out
 
 
@@ -164,7 +164,7 @@ def _query(ctx, order):
     oid = order["order_id"]
     return [ctx.reply("Your leader has been told. The payout is paused until she reviews it.", speak=True),
             msg(ctx.leader_id(), f"{ctx.member['name']} has a question about the payout for {oid}. It is paused."
-                f" Talk to her, then tap Approve to resume or Change to adjust.",
+                f" Talk to her, then tap Approve to resume or Change to adjust.", speak=True,
                 buttons=[("Approve", f"approve_payout:{oid}"), ("Change", f"change_payout:{oid}")])]
 
 

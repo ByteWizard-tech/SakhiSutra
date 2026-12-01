@@ -45,7 +45,7 @@ def _photo(ctx):
     ctx.log("flag_raised", fid, {"reason": reason, "pieces": pieces}, ctx.mid)
     first = ("Approve", f"approve_photo:{fid}") if reason == UNAVAILABLE else ("Accept", f"accept_flag:{fid}")
     return [ctx.reply("Photo received. The group will look at it.", speak=True),
-            msg(ctx.leader_id(), f"Check for {ctx.member['name']} ({pieces} {order['product']}): {reason} The group decides.",
+            msg(ctx.leader_id(), f"Check for {ctx.member['name']} ({pieces} {order['product']}): {reason} The group decides.", speak=True,
                 buttons=[first, ("Reject", f"reject_flag:{fid}")])]
 
 

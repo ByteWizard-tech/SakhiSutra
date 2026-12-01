@@ -48,5 +48,5 @@ def handle(ctx, action="account_query", target=None, fields=None):
         fund = pay.fund_totals(store.ledger_rows(), order["order_id"])
         out.append(ctx.reply(f"Group view, {order['order_id']}: {done} of {order['quantity']} {order['product']} done,"
                              f" {fmt_inr(paid)} paid so far. Group fund {fmt_inr(fund['group_fund'])},"
-                             f" overhead reserved {fmt_inr(fund['overhead_reserved'])}."))
+                             f" overhead reserved {fmt_inr(fund['overhead_reserved'])}.", speak=True))
     return out

@@ -52,7 +52,7 @@ declared types, `if not exists`, `raise(abort)` triggers). Seed: `core/seed.py` 
 `python -m core.db init` creates tables and loads the seed for the configured store (for Supabase, run
 `db/schema.sql` in the SQL editor first; the API cannot create tables).
 
-Tables: `groups`, `members`, `orders`, `assignments`, `progress`, `quality_flags`, `reallocations`, `counters`, `ledger`.
+Tables: `groups`, `members`, `orders`, `assignments`, `progress`, `quality_flags`, `reallocations`, `voice_pending` (spoken numbers waiting for Yes/No; nothing is ledgered until Yes), `counters`, `ledger`.
 Columns added on 27 Nov: `members.join_code` (unique), `orders.labour_per_piece`, `orders.awaiting_since`,
 `orders.payout_paused`, `progress.note`, the `counters` table (and a Postgres `next_id(counter)` function).
 In Postgres, `orders.created_at` and `ledger.ts` are `text` so the ISO string with its offset is kept exactly

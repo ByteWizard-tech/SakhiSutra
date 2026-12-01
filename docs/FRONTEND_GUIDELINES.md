@@ -11,7 +11,7 @@ Core has **no visual UI**. The Telegram bot and the leader dashboard belong to P
 5. **Dates:** "the 15th" for members (spoken), `15 Dec` for the leader. Timezone Asia/Kolkata.
 6. **No jargon:** say "group margin", not "markup"; "check", not "QC"; never "blockchain".
 7. **Quality wording is never a verdict:** "This looks different from the reference: <reason>. The group will decide." Never "rejected".
-8. **`speak=true`** for anything a member must act on or hear (task, own earnings). `speak=false` for leader lists and confirmations.
+8. **`speak=true`** for anything a person must hear or act on, leader included: quote, split proposal, tasks, reallocation proposal and moves, delay notices, check flags, payout proposal and result, payout query, account answers, voice-number confirmations. `speak=false` only for pure confirmations ("Split approved", "Thank you. 3 of 7 approved", "Already decided") and help/error prompts. (Changed 30 Nov 2026 after Nithin's integration testing: the leader hears the quote.) Tested in `tests/test_spoken.py`.
 9. **Buttons:** at most 3, labels of 1–2 words (`Approve`, `Change`, `Accept`, `Reject`). Values follow `<action>:<entity_id>` (see `APP_FLOW.md` §3).
 10. **Privacy:** a message to a member never names another member's earnings.
 
