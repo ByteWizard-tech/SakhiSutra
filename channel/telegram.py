@@ -37,3 +37,35 @@ class Telegram:
     def answer(self, callback_id: str):
         """Stops the spinner on a tapped button."""
         return self.call("answerCallbackQuery", callback_query_id=callback_id)
+
+    def action(self, chat_id: int, action: str = "typing"):
+        """'typing' / 'record_voice' indicator while speech calls run."""
+        return self.call("sendChatAction", chat_id=chat_id, action=action)
+
+    def file_bytes(self, file_id: str) -> bytes | None:
+        """Download a file she sent (voice note, photo). None on error. The download URL holds the token: never log it."""
+        info = self.call("getFile", file_id=file_id)
+        if not info or not info.get("file_path"):
+            return None
+        try:
+            r = self.http.get(f"{self.base.replace('/bot', '/file/bot', 1)}/{info['file_path']}")
+        except httpx.HTTPError as e:
+            log.warning("telegram file download failed: %s", type(e).__name__)
+            return None
+        if r.status_code != 200:
+            log.warning("telegram file download refused: %s", r.status_code)
+            return None
+        return r.content
+
+    def send_voice(self, chat_id: int, ogg: bytes):
+        """Send OGG/Opus bytes as a voice note (multipart upload)."""
+        try:
+            body = self.http.post(f"{self.base}/sendVoice", data={"chat_id": str(chat_id)},
+                                  files={"voice": ("reply.ogg", ogg, "audio/ogg")}).json()
+        except (httpx.HTTPError, ValueError) as e:
+            log.warning("telegram sendVoice failed: %s", type(e).__name__)
+            return None
+        if not body.get("ok"):
+            log.warning("telegram sendVoice refused: %s", body.get("description"))
+            return None
+        return body["result"]
