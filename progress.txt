@@ -33,8 +33,9 @@ COMPLETED:
   round trip OK (Sarvam opus is Telegram-ready OGG). 296 tests pass, 1 skipped.
 - 2026-12-01 Merged main (Channel Phase 2) into core; PR #3 merged. Live vision_check OK (gemini-3.5-flash-lite, ~4.2 s,
   flags sleeves/pocket/stripes). README credits + tech list. DEPLOY.md: Fly.io Free plan steps. 307 tests pass, 1 skipped.
+- 2026-12-01 Lyzr v3 live: 14/15 phrases (one 10 s timeout -> local parser), median 2.7 s vs Gemini 0.8 s;
+  demo default stays ORCHESTRATOR=local. Adapter validates Lyzr output (nulls, product, number ranges).
 IN PROGRESS:
-- Lyzr live check: waiting on LYZR_API_KEY/LYZR_AGENT_ID in .env
 - Preflight: waiting on SUPABASE_URL, SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN, SARVAM_API_KEY, DASHBOARD_TOKEN
 NEXT:
 - Omesh: REFERENCE_PHOTO_URL + SAMPLE_PHOTO_URL (Supabase Storage public URLs) in .env, then python -m core.vision_check
