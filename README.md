@@ -51,16 +51,17 @@ Member's phone (WhatsApp / Telegram: voice notes, photos)
 Sarvam AI (speech-to-text, translation, text-to-speech)
         │
         ▼
-Orchestrator agent (Lyzr) ── LLM (Gemini / Groq free tier)
+Orchestrator (plain Python router; Lyzr optional for intent) ── Gemini free tier (intent + photo check)
         │
         ├── Price agent
         ├── Split agent
         ├── Track agent
-        ├── Check agent (vision-language model)
+        ├── Check agent (Gemini vision vs the reference photo)
         └── Pay agent
         │
         ▼
-Supabase (orders, members, hash-chained ledger) ──► Leader / federation dashboard
+SQLite store (orders, members, hash-chained ledger; Supabase optional) ──► Leader dashboard
+Supabase Storage (photos)
 ```
 
 Every component runs on a free tier for the prototype.
@@ -85,9 +86,15 @@ Every component runs on a free tier for the prototype.
 
 - [Sarvam AI](https://www.sarvam.ai): Indian-language speech-to-text, translation and text-to-speech (₹100 free credits, then paid; tests never call it, spoken replies are cached)
 - Background research only (not used): [Bhashini / ULCA](https://github.com/bhashini-dibd/ulca), Government of India language AI; we dropped it for Sarvam AI
-- [Lyzr AI](https://www.lyzr.ai): agent orchestration (hackathon credits)
+- [Lyzr AI](https://www.lyzr.ai): agent orchestration (hackathon credits; `ORCHESTRATOR=lyzr`, falls back to the local parser)
+- [Gemini](https://ai.google.dev) free tier: intent parsing and the photo check
 - [Telegram Bot API](https://core.telegram.org/bots/api): member-facing interface
-- [Supabase](https://supabase.com/docs): database and ledger
+- [Supabase Storage](https://supabase.com/docs/guides/storage): photos (Supabase database optional)
+- SQLite: the default store, including the hash-chained ledger
+
+## Credits
+
+Kurta photos: Gautam Daniel, CC BY 4.0, Wikimedia Commons.
 
 ## Business model
 
