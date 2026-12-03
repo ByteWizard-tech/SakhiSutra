@@ -19,6 +19,7 @@ import core  # noqa: E402  (after load_dotenv so Core reads the same .env)
 from core.orchestrator import default_store  # noqa: E402
 from shared.contract import InboundEvent, OutboundMessage  # noqa: E402
 from channel import sarvam  # noqa: E402
+from channel.photos import Photos  # noqa: E402
 from channel.telegram import Telegram  # noqa: E402
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -30,6 +31,8 @@ VOICE_TOO_LONG = f"Please keep voice notes under {sarvam.MAX_STT_S} seconds, or 
 DAILY_CHECK_HOUR = 9  # IST; APP_FLOW "Daily check" suggests 09:00
 log = logging.getLogger("sakhisutra.channel")
 speech = sarvam.Sarvam()  # tests replace this with a fake
+photos = Photos()  # Supabase Storage; tests replace this too
+CHECKING_PHOTO = "Thank you. Checking the photo, please wait a moment."
 
 
 def _lang(member_id: str) -> str:
@@ -99,6 +102,18 @@ def _voice_event(tg, user, member_id, group_id, ts, voice: dict):
     return _event(member_id, group_id, ts, kind="voice", text=english, original_text=said), None
 
 
+def _upload_photo(tg, member_id: str, msg: dict) -> str | None:
+    """Largest size -> Supabase Storage -> public URL. Never a Telegram file URL (it holds the bot token)."""
+    if not photos.enabled or not msg.get("photo"):
+        return None
+    best = max(msg["photo"], key=lambda p: p.get("file_size") or p.get("width", 0) * p.get("height", 0))
+    data = tg.file_bytes(best["file_id"])
+    if not data:
+        return None
+    name = best.get("file_unique_id") or best["file_id"][-16:]
+    return photos.upload(data, f"members/{member_id}/{msg.get('date', 0)}_{name}.jpg")
+
+
 def handle_update(tg: Telegram, update: dict) -> None:
     if q := update.get("callback_query"):
         tg.answer(q["id"])
@@ -123,8 +138,11 @@ def handle_update(tg: Telegram, update: dict) -> None:
         if reply:
             return deliver(tg, [OutboundMessage(to_member_id=member_id, text=reply)])
     elif "photo" in msg:
-        # shortcut: no upload yet; Core flags a photo without URL for the leader to approve by hand (approve_photo)
-        ev = _event(member_id, group_id, ts, kind="photo", text=text)
+        url = _upload_photo(tg, member_id, msg)  # None -> Core sends it to the leader to approve by hand
+        if url:
+            deliver(tg, [OutboundMessage(to_member_id=member_id, text=CHECKING_PHOTO)])  # vision check takes ~10 s
+        ev = _event(member_id, group_id, ts, kind="photo", photo_url=url,
+                    text=_to_english(text, core.member_lang(member_id)))
     elif text.startswith("/lang"):
         return deliver(tg, [core.set_member_lang(member_id, text.removeprefix("/lang").strip())])
     elif text.startswith("/start"):

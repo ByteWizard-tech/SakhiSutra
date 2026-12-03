@@ -36,7 +36,7 @@ def _key(*parts) -> str:
 class Sarvam:
     def __init__(self, api_key: str | None = None, http: httpx.Client | None = None, cache_dir: str | Path | None = None):
         self.api_key = api_key if api_key is not None else os.getenv("SARVAM_API_KEY", "")
-        self.http = http or httpx.Client(timeout=30)
+        self.http = http or httpx.Client(timeout=30, transport=httpx.HTTPTransport(retries=2))
         self.cache = Path(cache_dir or os.getenv("SARVAM_CACHE_DIR") or "data/sarvam_cache")
         self._tr = None  # translation cache, loaded lazily
         self.exhausted = False  # free credits used up: stop calling, cache only, text replies

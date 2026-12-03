@@ -71,3 +71,34 @@ def test_file_bytes_uses_file_url_and_send_voice_is_multipart():
     assert hits[1].url.path == "/file/bot123:SECRET/voice/f.oga"
     assert tg.send_voice(42, b"OggS")["message_id"] == 9
     assert hits[2].url.path == "/bot123:SECRET/sendVoice" and b'name="voice"; filename="reply.ogg"' in hits[2].content
+
+
+def test_send_retries_on_network_error_and_5xx_but_polling_does_not():
+    calls = {"n": 0}
+
+    def flaky(req):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.ConnectError("down")
+        if calls["n"] == 2:
+            return httpx.Response(502, json={"ok": False, "description": "Bad Gateway"})
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 1}})
+
+    tg = Telegram("123:SECRET", httpx.Client(transport=httpx.MockTransport(flaky)))
+    tg.sleep = lambda s: None
+    assert tg.send(42, "hi") == {"message_id": 1} and calls["n"] == 3
+
+    calls["n"] = 0
+    assert tg.updates(None) is None and calls["n"] == 1  # one try; the loop polls again
+
+
+def test_send_gives_up_after_three_tries():
+    calls = {"n": 0}
+
+    def down(req):
+        calls["n"] += 1
+        raise httpx.ReadTimeout("slow")
+
+    tg = Telegram("123:SECRET", httpx.Client(transport=httpx.MockTransport(down)))
+    tg.sleep = lambda s: None
+    assert tg.send(42, "hi") is None and calls["n"] == 3
