@@ -1,4 +1,6 @@
 """Voice loop and translated replies, with a fake Sarvam (never the network)."""
+import time
+
 import core
 from channel import bot
 from channel.tests.test_bot import LAKSHMI, SAVITHA, FakeTG, join, message, tap
@@ -47,8 +49,9 @@ class VoiceTG(FakeTG):
         pass
 
 
-def voice(user, duration=4):
-    return message(user, voice={"file_id": "v1", "duration": duration})
+def voice(user, duration=4, date=None):
+    # sent "now" by default: Core's voice confirmation expires, and taps are stamped with the real clock
+    return message(user, date=int(time.time()) if date is None else date, voice={"file_id": "v1", "duration": duration})
 
 
 def test_voice_note_becomes_english_event_with_kannada_original(monkeypatch):

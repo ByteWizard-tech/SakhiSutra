@@ -1,21 +1,41 @@
 """Telegram Bot API over plain httpx (no SDK). Long polling; private chats, so chat id == user id."""
 import logging
+import time
 
 import httpx
 
 log = logging.getLogger("sakhisutra.channel")
 POLL_S = 30
+SEND_TRIES = 3  # weak network: a message she should get is retried (1 s, then 2 s); polling just polls again
 
 
 class Telegram:
     def __init__(self, token: str, http: httpx.Client | None = None):
         self.base = f"https://api.telegram.org/bot{token}"
-        self.http = http or httpx.Client(timeout=POLL_S + 10)
+        self.http = http or httpx.Client(timeout=POLL_S + 10, transport=httpx.HTTPTransport(retries=2))
+        self.sleep = time.sleep
+
+    def _post(self, method: str, **kw):
+        """Response JSON; send* methods retry on network errors and 5xx/429. Raises the last error."""
+        tries = SEND_TRIES if method.startswith("send") else 1
+        for n in range(1, tries + 1):
+            try:
+                r = self.http.post(f"{self.base}/{method}", **kw)
+                if r.status_code >= 500 or r.status_code == 429:
+                    raise httpx.HTTPStatusError(str(r.status_code), request=r.request, response=r)
+                return r.json()
+            except httpx.HTTPError as e:
+                if n == tries:
+                    if isinstance(e, httpx.HTTPStatusError):
+                        return e.response.json()
+                    raise
+                log.warning("telegram %s failed (%s), retry %d", method, type(e).__name__, n)
+                self.sleep(n)
 
     def call(self, method: str, **params):
         """The API result, or None on any network/API error. Never raises; never logs the URL (it holds the token)."""
         try:
-            body = self.http.post(f"{self.base}/{method}", json=params).json()
+            body = self._post(method, json=params)
         except (httpx.HTTPError, ValueError) as e:
             log.warning("telegram %s failed: %s", method, type(e).__name__)
             return None
@@ -60,8 +80,8 @@ class Telegram:
     def send_voice(self, chat_id: int, ogg: bytes):
         """Send OGG/Opus bytes as a voice note (multipart upload)."""
         try:
-            body = self.http.post(f"{self.base}/sendVoice", data={"chat_id": str(chat_id)},
-                                  files={"voice": ("reply.ogg", ogg, "audio/ogg")}).json()
+            body = self._post("sendVoice", data={"chat_id": str(chat_id)},
+                              files={"voice": ("reply.ogg", ogg, "audio/ogg")})
         except (httpx.HTTPError, ValueError) as e:
             log.warning("telegram sendVoice failed: %s", type(e).__name__)
             return None

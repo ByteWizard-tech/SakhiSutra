@@ -104,3 +104,10 @@ def test_plain_rate_limit_is_not_out_of_credits(tmp_path):
     s, _ = client(lambda r: httpx.Response(429, text="Too many requests"), tmp_path)
     s.translate("Hello", "en", "kn")
     assert not s.exhausted
+
+
+def test_unfaithful_translation_is_retried_once_then_dropped_and_never_cached(tmp_path):
+    replies = iter(["10 rupees", "10 rupees", "ನೀವು 10 kurtas"])
+    s, seen = client(lambda r: httpx.Response(200, json={"translated_text": next(replies)}), tmp_path)
+    assert s.translate("You said 10 kurtas finished", "en", "kn") is None and len(seen) == 2
+    assert s.translate("You said 10 kurtas finished", "en", "kn") == "ನೀವು 10 kurtas"  # not poisoned

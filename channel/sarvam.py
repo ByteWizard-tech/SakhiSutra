@@ -36,7 +36,7 @@ def _key(*parts) -> str:
 class Sarvam:
     def __init__(self, api_key: str | None = None, http: httpx.Client | None = None, cache_dir: str | Path | None = None):
         self.api_key = api_key if api_key is not None else os.getenv("SARVAM_API_KEY", "")
-        self.http = http or httpx.Client(timeout=30)
+        self.http = http or httpx.Client(timeout=30, transport=httpx.HTTPTransport(retries=2))
         self.cache = Path(cache_dir or os.getenv("SARVAM_CACHE_DIR") or "data/sarvam_cache")
         self._tr = None  # translation cache, loaded lazily
         self.exhausted = False  # free credits used up: stop calling, cache only, text replies
@@ -114,6 +114,14 @@ class Sarvam:
         out = ((body or {}).get("translated_text") or "").strip()
         if not out:
             return None
+        if src == "en" and not faithful(text, out):
+            log.warning("translation changed the meaning (%s); not cached, retrying once", text[:60])
+            body = self._post("/translate", "translate", json={
+                "input": text, "source_language_code": BCP47[src], "target_language_code": BCP47[tgt],
+                "model": TRANSLATE_MODEL, "mode": TRANSLATE_MODE, "numerals_format": "international"})
+            out = ((body or {}).get("translated_text") or "").strip()
+            if not out or not faithful(text, out):
+                return None  # caller falls back to English; a wrong translation is never cached
         cache[k] = out
         self._tr_save()
         return out
@@ -192,6 +200,24 @@ def _as_ogg_opus(audio: bytes) -> bytes | None:
         log.warning("ffmpeg failed: %s", e)
         return None
     return r.stdout if r.returncode == 0 and r.stdout[:4] == b"OggS" else None
+
+
+_MONEY_EN = re.compile(r"₹|\brs\.?\b|rupee", re.I)
+_MONEY_OUT = re.compile(r"₹|\brs\.?\b|rupee|ರೂಪಾಯಿ|ರೂ\.|रुपय|रुपए|रू\.", re.I)
+_KURTA_EN = re.compile(r"kurta", re.I)
+_KURTA_OUT = re.compile(r"kurta|kurt|ಕುರ್ತ|कुर्त", re.I)
+
+
+def faithful(english: str, translated: str) -> bool:
+    """Beyond numbers: the translator once turned "10 cotton kurtas finished" into "10 rupees finished".
+    Reject a translation that invents money words, or drops the product word the English had."""
+    if not numbers_kept(english, translated):
+        return False
+    if _MONEY_OUT.search(translated) and not _MONEY_EN.search(english):
+        return False
+    if _KURTA_EN.search(english) and not _KURTA_OUT.search(translated):
+        return False
+    return True
 
 
 _NUM = re.compile(r"\d[\d,]*")
