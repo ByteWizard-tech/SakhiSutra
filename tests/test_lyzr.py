@@ -29,6 +29,50 @@ def test_request_shape_and_parse(keyed):
     assert seen["key"] == "test-key" and seen["body"]["agent_id"] == "agent-1" and "500 kurtas" in seen["body"]["message"]
 
 
+def test_new_session_id_per_message(keyed):
+    ids = []
+
+    def h(req):
+        ids.append(json.loads(req.content)["session_id"])
+        return httpx.Response(200, json={"response": "{}"})
+    c = client(h)
+    lyzr.parse("a", client=c), lyzr.parse("b", client=c)
+    assert len(set(ids)) == 2 and all(i.startswith("agent-1-") for i in ids)
+
+
+NULLS = {"quantity": None, "deadline_days": None, "product": None, "pieces": None, "delayed": None}
+
+
+def reply(intent, **fields):
+    # v3 shape: the structured output is a JSON string in "response" (live run, 1 Dec 2026, parsed this way)
+    return lambda r: httpx.Response(200, json={"response": json.dumps({"intent": intent, "fields": {**NULLS, **fields}}),
+                                               "module_outputs": {}, "role": "assistant"})
+
+
+def test_all_null_shape_account_query(keyed):
+    assert lyzr.parse("How much?", client=client(reply("account_query"))) == {"intent": "account_query", "fields": {}}
+
+
+def test_normal_new_order(keyed):
+    got = lyzr.parse("500 cotton kurtas in 20 days",
+                     client=client(reply("new_order", quantity=500, deadline_days=20, product="cotton kurtas")))
+    assert got == {"intent": "new_order", "fields": {"quantity": 500, "deadline_days": 20, "product": "cotton kurtas"}}
+
+
+def test_broken_playground_product_is_dropped_rest_kept(keyed):
+    broken = 'kurtas\'}}```json.in.json{"intent"...'
+    got = lyzr.parse("500 kurtas in 20 days",
+                     client=client(reply("new_order", quantity=500, deadline_days=20, product=broken)))
+    assert got == {"intent": "new_order", "fields": {"quantity": 500, "deadline_days": 20}}
+
+
+@pytest.mark.parametrize("bad", [{"quantity": "500"}, {"quantity": 500.0}, {"quantity": 0}, {"quantity": 100001},
+                                 {"deadline_days": 366}, {"quantity": True}])
+def test_out_of_range_numbers_discard_reply(keyed, bad):
+    fields = {"quantity": 500, "deadline_days": 20, **bad}
+    assert lyzr.parse("x", client=client(reply("new_order", **fields))) is None
+
+
 @pytest.mark.parametrize("handler", [
     lambda r: httpx.Response(500, json={}),
     lambda r: httpx.Response(200, json={"response": "not json"}),

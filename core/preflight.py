@@ -14,7 +14,7 @@ from core.photos import photo_url_ok
 ENV_EXAMPLE = Path(__file__).resolve().parent.parent / ".env.example"
 
 
-OPTIONAL = {"SAMPLE_PHOTO_URL", "DASHBOARD_ORIGINS", "SARVAM_CACHE_DIR"}  # same-origin dashboard: no CORS; Docker sets the cache dir
+OPTIONAL = {"SAMPLE_PHOTO_URL", "DASHBOARD_ORIGINS", "SARVAM_CACHE_DIR", "LYZR_USER_ID"}  # same-origin dashboard: no CORS; Docker sets the cache dir; Lyzr user id has a fallback
 
 
 def env_keys() -> dict[str, str]:

@@ -5,7 +5,7 @@
 Tech4Bharat 2026 (GAVS) · Theme: Youth and Women · Problem statement 8.1
 Team: Nithin Eashwar and Omesh Sengar, RV College of Engineering, Bengaluru
 
-> Status: prototype in progress. Core (orchestrator + five agents, pricing and payout maths, majority payout approval, hash-chained ledger, SQLite storage) runs end to end offline: `python -m core.cli demo/demo_order.json`. Gemini intent parsing runs live (free tier); Gemini vision, Supabase and Lyzr are written but not yet run with real keys. One process (`python -m app`) serves the API, the leader dashboard and the Telegram bot. Voice (Sarvam AI, Channel) is in progress. Prototype deadline 13 Dec 2026. All pricing figures are illustrative sample costs.
+> Status: prototype in progress. Core (orchestrator + five agents, pricing and payout maths, majority payout approval, hash-chained ledger, SQLite storage) runs end to end offline: `python -m core.cli demo/demo_order.json`. Gemini intent parsing and the Gemini photo check run live (free tier); Supabase database and Lyzr are written but not yet run with real keys. One process (`python -m app`) serves the API, the leader dashboard and the Telegram bot. Voice in and out (Sarvam AI) works, and spoken numbers need a Yes before they are saved. Not deployed yet (Fly.io steps in `docs/DEPLOY.md`). Prototype deadline 13 Dec 2026. All pricing figures are illustrative sample costs.
 
 ---
 
@@ -51,16 +51,17 @@ Member's phone (WhatsApp / Telegram: voice notes, photos)
 Sarvam AI (speech-to-text, translation, text-to-speech)
         │
         ▼
-Orchestrator agent (Lyzr) ── LLM (Gemini / Groq free tier)
+Orchestrator (plain Python router; Lyzr optional for intent) ── Gemini free tier (intent + photo check)
         │
         ├── Price agent
         ├── Split agent
         ├── Track agent
-        ├── Check agent (vision-language model)
+        ├── Check agent (Gemini vision vs the reference photo)
         └── Pay agent
         │
         ▼
-Supabase (orders, members, hash-chained ledger) ──► Leader / federation dashboard
+SQLite store (orders, members, hash-chained ledger; Supabase optional) ──► Leader dashboard
+Supabase Storage (photos)
 ```
 
 Every component runs on a free tier for the prototype.
@@ -85,9 +86,15 @@ Every component runs on a free tier for the prototype.
 
 - [Sarvam AI](https://www.sarvam.ai): Indian-language speech-to-text, translation and text-to-speech (₹100 free credits, then paid; tests never call it, spoken replies are cached)
 - Background research only (not used): [Bhashini / ULCA](https://github.com/bhashini-dibd/ulca), Government of India language AI; we dropped it for Sarvam AI
-- [Lyzr AI](https://www.lyzr.ai): agent orchestration (hackathon credits)
+- [Lyzr AI](https://www.lyzr.ai): agent orchestration (hackathon credits; `ORCHESTRATOR=lyzr`, falls back to the local parser)
+- [Gemini](https://ai.google.dev) free tier: intent parsing and the photo check
 - [Telegram Bot API](https://core.telegram.org/bots/api): member-facing interface
-- [Supabase](https://supabase.com/docs): database and ledger
+- [Supabase Storage](https://supabase.com/docs/guides/storage): photos (Supabase database optional)
+- SQLite: the default store, including the hash-chained ledger
+
+## Credits
+
+Kurta photos: Gautam Daniel, CC BY 4.0, Wikimedia Commons.
 
 ## Business model
 
