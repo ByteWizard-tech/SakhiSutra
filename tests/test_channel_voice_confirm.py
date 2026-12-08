@@ -35,4 +35,4 @@ def test_voice_number_needs_yes_through_the_bot(monkeypatch):
 
     bot.handle_update(tg, tap(LAKSHMI, data[0]))
     assert len(store.find("progress")) == before + 1
-    assert tg.sent[-1][0] == LAKSHMI and "10" in tg.sent[-1][1]
+    assert "10" in tg.to(LAKSHMI)[-1][1]  # her reply; the leader may also get a "behind" note, depending on today's date

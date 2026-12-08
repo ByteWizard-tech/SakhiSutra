@@ -18,7 +18,7 @@ load_dotenv()
 import core  # noqa: E402  (after load_dotenv so Core reads the same .env)
 from core.orchestrator import default_store  # noqa: E402
 from shared.contract import InboundEvent, OutboundMessage  # noqa: E402
-from channel import sarvam  # noqa: E402
+from channel import numwords, sarvam, spoken  # noqa: E402
 from channel.photos import Photos  # noqa: E402
 from channel.telegram import Telegram  # noqa: E402
 
@@ -66,8 +66,13 @@ def deliver(tg: Telegram, messages: list[OutboundMessage]) -> None:
         text, speakable = localize(m.text, lang)
         buttons = [(localize(b.label, lang)[0], b.value) for b in m.buttons]  # values never translated
         tg.send(chat, text, buttons)
-        if m.speak and speakable and lang != "en":
-            audio = speech.tts(text, lang)
+        if m.speak and lang != "en":
+            line = spoken.spoken_version(m.text, [b.value for b in m.buttons])  # short, no sums; the text keeps all
+            if line == m.text:
+                said, ok = text, speakable
+            else:
+                said, ok = localize(line, lang)
+            audio = speech.tts(numwords.speakable(said, lang), lang) if ok and said else None  # TTS misreads digits
             if audio:
                 tg.send_voice(chat, audio)
 
@@ -102,6 +107,29 @@ def _voice_event(tg, user, member_id, group_id, ts, voice: dict):
     return _event(member_id, group_id, ts, kind="voice", text=english, original_text=said), None
 
 
+def _switch(tg, user: int, arg: str):
+    """TEST/DEMO ONLY (CHANNEL_TEST_SWITCH=1): re-link this Telegram account to another member by name or join code,
+    so one phone can play leader and worker. Off by default: join codes stay one phone per member."""
+    from core.orchestrator import _lock
+    store = default_store()
+    members = store.find("members")
+    arg = arg.strip().lower()
+    if not arg:
+        names = ", ".join(f"{m['name']} ({'leader' if m['role'] == 'leader' else 'member'})" for m in members)
+        return tg.send(user, f"Test mode. Switch with /switch <name or code>. Members: {names}")
+    target = next((m for m in members if m["join_code"] == arg or m["name"].lower() == arg
+                   or m["member_id"].lower() == arg), None)
+    if not target:
+        return tg.send(user, "No such member. Send /switch to see the list.")
+    with _lock:
+        for m in store.find("members", telegram_user_id=user):  # free this account, and the target's old phone
+            store.put("members", {**m, "telegram_user_id": None})
+        target = store.get("members", target["member_id"])
+        store.put("members", {**target, "telegram_user_id": user})
+    deliver(tg, [OutboundMessage(to_member_id=target["member_id"],
+                                 text=f"Switched. You are now {target['name']} ({target['role']}).")])
+
+
 def _upload_photo(tg, member_id: str, msg: dict) -> str | None:
     """Largest size -> Supabase Storage -> public URL. Never a Telegram file URL (it holds the bot token)."""
     if not photos.enabled or not msg.get("photo"):
@@ -124,6 +152,10 @@ def handle_update(tg: Telegram, update: dict) -> None:
         return
 
     text = (msg or {}).get("text") or (msg or {}).get("caption") or ""
+    if text.startswith("/switch"):
+        if os.getenv("CHANNEL_TEST_SWITCH") != "1":
+            return tg.send(user, "Switching is not available.")
+        return _switch(tg, user, text.removeprefix("/switch"))
     if text.startswith("/join"):
         return deliver(tg, [core.register_member(user, text.removeprefix("/join").strip())])
     found = core.member_for_telegram(user)
