@@ -40,22 +40,26 @@ COMPLETED:
   text (channel/spoken.py: quote, split per member, payout share); Kannada voice says numbers as words (channel/numwords.py,
   Sarvam TTS read 210 and 250 as 200); translation guard against invented money words / dropped 'kurta' (never cached);
   /switch <name|code> test mode (CHANNEL_TEST_SWITCH=1, off by default, keep it OFF on the deployed host).
+- 2026-12-09 Omesh .env complete (names checked only); preflight 0 FAIL. Local smoke test of python -m app OK
+  (ORCHESTRATOR=local STORE=sqlite, /healthz ok, dashboard 200, API 401 without token / 200 with, bot connected).
+  Member-privacy test across the whole demo; README live vs not live; docs/DEMO_RUNBOOK.md + core.script_members
+  (plays the 9 members not on a phone; "delivery in 14 days" so a same-day run still moves 11 to Kavya).
+  339 tests pass, 1 skipped. Not deploying this round (runs locally).
 IN PROGRESS:
-- Preflight: waiting on SUPABASE_URL, SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN, SARVAM_API_KEY, DASHBOARD_TOKEN
+- PR core -> main (startup log, privacy test, README, runbook); README needs Nithin's OK
 NEXT:
-- Omesh: REFERENCE_PHOTO_URL + SAMPLE_PHOTO_URL (Supabase Storage public URLs) in .env, then python -m core.vision_check
+- 10 Dec Checkpoint 1: real-phone run per docs/DEMO_RUNBOOK.md (Savitha, Lakshmi, Rekha on phones)
 - Omesh: price quote with speak=True (Checkpoint 1 needs the quote spoken); read-back of numbers heard in voice notes
   (live test: TTS said ₹3,600, STT heard 3,640)
 - Nithin: native Kannada speaker to skim the number words and the short voice lines; Hindi voice live check on a phone
-- Pick a host (docs/DEPLOY.md, limits still "check"); build the Docker image (not built yet: no Docker daemon here)
+- Deployment planned for the finale (docs/DEPLOY.md); Docker build fails at pip install on this network
 - LYZR_API_KEY + LYZR_AGENT_ID when credits arrive, then python -m core.lyzr_check --pace 13
 - Before Checkpoint 2 (12 Dec), the video and the finale: python -m core.reset_demo --sqlite data/sakhisutra.db, then python -m core.preflight
-- Checkpoint 1 (5 Dec); Checkpoint 2 (12 Dec); submit by 13 Dec 2026
+- Checkpoint 2 and the video 11-12 Dec; prototype submission 13 Dec 2026
 KNOWN GAPS:
 - SupabaseStore never run; no transactions over REST (no rollback there); Postgres schema never executed
-- Gemini vision never called for real (only mocked); Gemini free tier is 5 requests/min per model
-- Lyzr never called live; response field ("response") and v2/v3 URL unconfirmed
-- Dockerfile never built; free-host limits unverified
+- Gemini free tier is 5 requests/min per model; 9 Dec saw 504s on both models (fallback worked)
+- Docker image not built (pip install fails inside the build here); free-host limits unverified
 - Demo join codes are fixed and public in the repo; real groups need generated codes
 - One DASHBOARD_TOKEN covers all groups
 - Explanations are templates, not LLM-written
