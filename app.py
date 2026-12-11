@@ -59,6 +59,7 @@ def main() -> None:
     import uvicorn
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # request URLs contain the bot token
+    log.info("ORCHESTRATOR=%s STORE=%s", api.config.ORCHESTRATOR, api.config.STORE)  # which intent path the demo runs
     start_bot()
     uvicorn.run(build_app(), host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")))
 

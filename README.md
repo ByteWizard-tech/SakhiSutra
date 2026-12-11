@@ -5,7 +5,11 @@
 Tech4Bharat 2026 (GAVS) · Theme: Youth and Women · Problem statement 8.1
 Team: Nithin Eashwar and Omesh Sengar, RV College of Engineering, Bengaluru
 
-> Status: prototype in progress. Core (orchestrator + five agents, pricing and payout maths, majority payout approval, hash-chained ledger, SQLite storage) runs end to end offline: `python -m core.cli demo/demo_order.json`. Gemini intent parsing and the Gemini photo check run live (free tier); Supabase database and Lyzr are written but not yet run with real keys. One process (`python -m app`) serves the API, the leader dashboard and the Telegram bot. Voice in and out (Sarvam AI) works, and spoken numbers need a Yes before they are saved. Not deployed yet (Fly.io steps in `docs/DEPLOY.md`). Prototype deadline 13 Dec 2026. All pricing figures are illustrative sample costs.
+> Status: prototype in progress. Runs locally with `python -m app`; deployment planned for the finale. One process serves the API, the leader dashboard and the Telegram bot. Core (orchestrator + five agents, pricing and payout maths, majority payout approval, hash-chained ledger, SQLite storage) also runs end to end offline: `python -m core.cli demo/demo_order.json`. Prototype deadline 13 Dec 2026. All pricing figures are illustrative sample costs.
+>
+> **Live (run with real keys):** Gemini intent parsing and the Gemini photo check (free tier); Sarvam AI voice in and out (spoken numbers need a Yes before they are saved); Supabase Storage for photos; the Telegram bot; the leader dashboard.
+>
+> **Not live:** the Supabase database store (`STORE=supabase`) is written but has never been run; data stays in local SQLite. Lyzr is optional and off by default (`ORCHESTRATOR=local`); it was tried once with a test key and was slower than the local path.
 
 ---
 
