@@ -45,6 +45,9 @@ COMPLETED:
   Member-privacy test across the whole demo; README live vs not live; docs/DEMO_RUNBOOK.md + core.script_members
   (plays the 9 members not on a phone; "delivery in 14 days" so a same-day run still moves 11 to Kavya).
   339 tests pass, 1 skipped. Not deploying this round (runs locally).
+- 2026-12-12 Channel (Nithin): one-phone demo: in /switch test mode, messages for an unlinked member are held and
+  delivered on /switch to her (channel/bot.py, 2 tests); docs/DEMO_VIDEO_SCRIPT.md (shot list + narration); video
+  recorded. README: Mermaid architecture, 'Run it' section, Telegram only (WhatsApp planned), Split/Track wording.
 IN PROGRESS:
 - PR core -> main (startup log, privacy test, README, runbook); README needs Nithin's OK
 NEXT:
