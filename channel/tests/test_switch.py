@@ -41,3 +41,24 @@ def test_translation_that_invents_money_or_drops_kurta_is_rejected():
     assert not sarvam.faithful(en, "ನೀವು 10 ಮುಗಿತು ಅಂತ ಹೇಳಿದ್ರಿ")
     assert sarvam.faithful(en, "ನೀವು 10 cotton kurtas finish ಮಾಡಿದ್ದೀರಿ ಅಂತ ಹೇಳಿದ್ರಿ, correct ಅಲ್ವಾ?")
     assert sarvam.faithful("Fair price ₹300", "ನ್ಯಾಯಯುತ ಬೆಲೆ ₹300")  # real money stays allowed
+
+
+def test_switch_delivers_messages_held_while_she_was_not_linked(monkeypatch):
+    from shared.contract import OutboundMessage
+    monkeypatch.setenv("CHANNEL_TEST_SWITCH", "1")
+    monkeypatch.setattr(bot, "held", {})
+    tg = FakeTG()
+    join(tg, SAVITHA, "m_savitha")
+    bot.handle_update(tg, message(SAVITHA, "/switch lakshmi"))
+    bot.deliver(tg, [OutboundMessage(to_member_id="m_savitha", text="Move 11 cotton kurtas to Kavya?")])
+    assert "Move 11" not in tg.sent[-1][1]
+    bot.handle_update(tg, message(SAVITHA, "/switch savitha"))
+    assert "now Savitha" in tg.sent[-2][1] and tg.sent[-1][:2] == (SAVITHA, "Move 11 cotton kurtas to Kavya?")
+    assert bot.held == {}
+
+
+def test_nothing_is_held_without_test_switch(monkeypatch):
+    from shared.contract import OutboundMessage
+    monkeypatch.setattr(bot, "held", {})
+    bot.deliver(FakeTG(), [OutboundMessage(to_member_id="m_savitha", text="hi")])
+    assert bot.held == {}

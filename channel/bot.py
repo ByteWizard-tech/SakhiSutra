@@ -33,6 +33,7 @@ log = logging.getLogger("sakhisutra.channel")
 speech = sarvam.Sarvam()  # tests replace this with a fake
 photos = Photos()  # Supabase Storage; tests replace this too
 CHECKING_PHOTO = "Thank you. Checking the photo, please wait a moment."
+held: dict[str, list[OutboundMessage]] = {}  # test switch only; shortcut: in memory, lost on restart
 
 
 def _lang(member_id: str) -> str:
@@ -60,6 +61,8 @@ def deliver(tg: Telegram, messages: list[OutboundMessage]) -> None:
         else:
             chat = core.telegram_for_member(m.to_member_id)
         if not chat:
+            if os.getenv("CHANNEL_TEST_SWITCH") == "1":  # one phone: keep it until /switch to her
+                held.setdefault(m.to_member_id, []).append(m)
             log.info("not linked, skipped %s: %s", m.to_member_id, m.text)
             continue
         lang = _lang(m.to_member_id)
@@ -127,7 +130,8 @@ def _switch(tg, user: int, arg: str):
         target = store.get("members", target["member_id"])
         store.put("members", {**target, "telegram_user_id": user})
     deliver(tg, [OutboundMessage(to_member_id=target["member_id"],
-                                 text=f"Switched. You are now {target['name']} ({target['role']}).")])
+                                 text=f"Switched. You are now {target['name']} ({target['role']}).")]
+            + held.pop(target["member_id"], []))
 
 
 def _upload_photo(tg, member_id: str, msg: dict) -> str | None:
